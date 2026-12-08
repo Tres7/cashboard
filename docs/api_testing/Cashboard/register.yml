@@ -1,0 +1,15 @@
+info:
+  name: Register
+  type: http
+  seq: 1
+http:
+  method: POST
+  url: "{{base_url}}/api/auth/register"
+  body:
+    type: json
+    data: |-
+      {
+        "email": "{{email}}",
+        "name": "{{display_name}}",
+        "password": "{{password}}"
+      }

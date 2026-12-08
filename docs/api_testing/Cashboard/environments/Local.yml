@@ -1,0 +1,12 @@
+name: Local
+variables:
+  - name: base_url
+    value: http://localhost:8000
+  - name: display_name
+    value: Test User
+  - secret: true
+    name: email
+    description: ""
+  - secret: true
+    name: password
+    description: ""
