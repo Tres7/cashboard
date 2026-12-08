@@ -45,4 +45,12 @@ class UserService
         $this->userRepository->delete($user);
         $this->userRepository->flush();
     }
+
+    public function changePassword(User $user, string $plainPassword): void
+    {
+        $hashedPassword = $this->passwordHasher->hashPassword($user, $plainPassword);
+
+        $this->userRepository->upgradePassword($user, $hashedPassword);
+    }
+
 }

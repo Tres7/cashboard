@@ -2,6 +2,10 @@
 
 namespace App\Controller;
 
+use App\DTO\ResetPasswordDTO;
+use App\Service\UserService;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use App\Entity\User;
 use App\Service\UserService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -24,6 +28,19 @@ final class MeController extends AbstractController
             'email' => $user->getEmail(),
         ]);
     }
+
+    #[Route('/password-resets', name: 'reset_password', methods: ['PATCH'])]
+    public function resetPassword(
+        #[CurrentUser] User $user,
+        #[MapRequestPayload(validationFailedStatusCode: Response::HTTP_BAD_REQUEST)] 
+        ResetPasswordDTO $dto, 
+        UserService $userService
+    ): Response {
+        $userService->changePassword($user, $dto->newPassword);
+
+        return new Response(null, Response::HTTP_NO_CONTENT);
+    }
+    
 
     #[Route('', name: 'update_me', methods: ['PATCH'])]
     public function update() {
