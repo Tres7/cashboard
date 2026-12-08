@@ -3,10 +3,8 @@
 namespace App\Controller;
 
 use App\DTO\CreateUserDTO;
-use App\Service\AuthService;
-use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use App\Service\UserService;
 use Symfony\Component\HttpFoundation\JsonResponse;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
@@ -15,7 +13,7 @@ use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 final class AuthController extends AbstractController
 {
     public function __construct(
-        private readonly AuthService $authService,
+        private readonly UserService $userService,
     ) {}
 
     #[Route('/register', name: 'app_auth_register', methods: ['POST'])]
@@ -25,10 +23,10 @@ final class AuthController extends AbstractController
     ): JsonResponse
     {
 
-        $user = $this->authService->createUser($dto);
+        $user = $this->userService->createUser($dto);
         return $this->json([
             'id' => $user->getId(),
-            // 'name' => $user->getName()
+            'name' => $user->getName()
         ]);
     }
 }

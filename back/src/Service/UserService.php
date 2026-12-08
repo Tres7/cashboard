@@ -9,7 +9,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
-class AuthService
+class UserService
 {
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
@@ -39,4 +39,5 @@ class AuthService
 
         return $user;
     }
+
 }
