@@ -3,6 +3,7 @@
 namespace App\Service;
 
 use App\DTO\CreateUserDTO;
+use App\DTO\UpdateUserDTO;
 use App\Entity\User;
 use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -35,6 +36,15 @@ class UserService
 
 
         $this->entityManager->persist($user);
+        $this->entityManager->flush();
+
+        return $user;
+    }
+
+    public function updateUser(User $user, UpdateUserDTO $updateUserDTO): User {
+        $user->setName(trim($updateUserDTO->name));
+        $user->setUpdatedAt(new \DateTimeImmutable());
+
         $this->entityManager->flush();
 
         return $user;

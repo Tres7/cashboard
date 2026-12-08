@@ -3,20 +3,23 @@
 namespace App\Controller;
 
 use App\DTO\ResetPasswordDTO;
-use App\Service\UserService;
-use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
+use App\DTO\UpdateUserDTO;
 use App\Entity\User;
-use App\Service\UserService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
-use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
+use App\Service\UserService;
 
 #[Route('/api/me')]
 final class MeController extends AbstractController
 {
+    public function __construct(
+        private readonly UserService $userService,
+    ) {}
+
     #[Route('', name: 'app_me', methods: ['GET'])]
     public function get(
         #[CurrentUser()] User $user,
@@ -43,8 +46,18 @@ final class MeController extends AbstractController
     
 
     #[Route('', name: 'update_me', methods: ['PATCH'])]
-    public function update() {
-        // Update the user's information
+    public function update(
+        #[CurrentUser()] User $user, 
+        #[MapRequestPayload(validationFailedStatusCode: JsonResponse::HTTP_UNPROCESSABLE_ENTITY)] UpdateUserDTO $updateUserDTO
+    ): JsonResponse {
+        $user = $this->userService->updateUser($user, $updateUserDTO);
+
+        return $this->json([
+          'id' => $user->getId(),
+            'name' => $user->getName(),
+            'email' => $user->getEmail()
+        ]);
+
     }
 
     #[Route('', name: 'delete_me', methods: ['DELETE'])]
