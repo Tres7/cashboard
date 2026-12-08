@@ -40,4 +40,9 @@ class UserService
         return $user;
     }
 
+    public function deleteUser(User $user)
+    {
+        $this->userRepository->delete($user);
+        $this->userRepository->flush();
+    }
 }
