@@ -11,7 +11,7 @@
       "version": "26"
     }
   },
-  "postCreateCommand": "if [ -f back/composer.json]; then cd back && composer install; fi",
+  "postCreateCommand": "if test -f back/composer.json; then cd back && sudo chown -R \"$(id -u):$(id -g)\" vendor var && composer install; fi",
   "customizations": {
     "vscode": {
       "extensions": [
