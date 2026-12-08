@@ -16,6 +16,30 @@ security:
             # Ensure dev tools and static assets are always allowed
             pattern: ^/(_profiler(/|$)|(_wdt|assets|build)/)
             security: false
+
+        api:
+            pattern: '^/api(?:/|$)'
+            stateless: true
+            provider: app_user_provider
+            entry_point: jwt
+
+            json_login:
+                check_path: api_auth_login
+                username_path: email
+                password_path: password
+                success_handler: lexik_jwt_authentication.handler.authentication_success
+                failure_handler: lexik_jwt_authentication.handler.authentication_failure
+
+            jwt: ~
+
+            refresh_jwt:
+                check_path: gesdinet_jwt_refresh_token
+                invalidate_token_on_logout: true
+
+            logout:
+                path: api_auth_logout
+                invalidate_session: false
+
         main:
             lazy: true
             provider: app_user_provider
@@ -30,6 +54,11 @@ security:
     access_control:
         # - { path: ^/admin, roles: ROLE_ADMIN }
         # - { path: ^/profile, roles: ROLE_USER }
+        - { path: '^/api/auth/login', methods: POST, roles: PUBLIC_ACCESS }
+        - { path: '^/api/auth/register$', methods: POST, roles: PUBLIC_ACCESS }
+        - { path: '^/api/auth/refresh', methods: POST, roles: PUBLIC_ACCESS }
+        - { path: '^/api/auth/verify-email', methods: POST, roles: PUBLIC_ACCESS }
+        - { path: '^/api(?:/|$)', roles: IS_AUTHENTICATED_FULLY }
 
 when@test:
     security:
