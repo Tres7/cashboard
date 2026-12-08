@@ -1,1 +1,10 @@
 $kind: collection
+variables:
+  - key: email
+    value: ""
+  - key: password
+    secret: true
+    disabled: false
+  - key: access_token
+    secret: true
+    disabled: false
