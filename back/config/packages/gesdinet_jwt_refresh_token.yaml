@@ -1,0 +1,9 @@
+gesdinet_jwt_refresh_token:
+    refresh_token_class: App\Entity\RefreshToken
+    cookie:
+        enabled: true
+        http_only: true
+        secure: true
+        same_site: lax
+        path: /api/auth
+        remove_token_from_body: true
