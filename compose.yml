@@ -1,0 +1,25 @@
+services:
+  db:
+    image: postgres:19
+    environment:
+      POSTGRES_DB: cashboard
+      POSTGRES_USER: cashboard
+      POSTGRES_PASSWORD: cashboard_dev
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "cashboard", "-d", "cashboard"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:v1.34.1
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+
+volumes:
+  postgres_data:

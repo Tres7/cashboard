@@ -1,0 +1,26 @@
+{
+  "name": "Cashboard",
+  "dockerComposeFile": ["../compose.yml", "compose.yml"],
+  "service": "app",
+  "workspaceFolder": "/workspaces/cashboard",
+  "remoteUser": "vscode",
+  "shutdownAction": "stopCompose",
+  "forwardPorts": [8000, 3000],
+  "features": {
+    "ghcr.io/devcontainers/features/node:2": {
+      "version": "26"
+    }
+  },
+  "postCreateCommand": "if [ -f back/composer.json]; then cd back && composer install; fi",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "bmewburn.vscode-intelephense-client",
+        "xdebug.php-debug",
+        "redhat.vscode-yaml",
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode"
+      ]
+    }
+  }
+}
