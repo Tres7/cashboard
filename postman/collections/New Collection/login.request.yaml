@@ -1,0 +1,11 @@
+$kind: http-request
+url: http://localhost:8000/api/auth/login
+method: POST
+body:
+  type: json
+  content: |-
+    {
+        "email": "{{email}}",
+        "password": "{{password}}"
+    }
+order: 2000
