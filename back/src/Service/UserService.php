@@ -53,7 +53,6 @@ class UserService
     public function deleteUser(User $user)
     {
         $this->userRepository->delete($user);
-        $this->userRepository->flush();
     }
 
     public function changePassword(User $user, string $plainPassword): void
