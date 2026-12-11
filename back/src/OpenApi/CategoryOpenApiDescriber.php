@@ -4,8 +4,7 @@ namespace App\OpenApi;
 
 use App\Controller\ResourceCategoryController;
 use App\Controller\UserCategoryController;
-use App\DTO\CreateResourceCategoryDTO;
-use App\DTO\CreateUserCategoryDTO;
+use App\DTO\CreateCategoryDTO;
 use App\DTO\RenameCategoryDTO;
 use App\DTO\Response\ResourceCategoryPageResponse;
 use App\DTO\Response\ResourceCategoryResponse;
@@ -42,8 +41,7 @@ final readonly class CategoryOpenApiDescriber implements DescriberInterface
             ->addSource([
                 new \ReflectionClass(UserCategoryController::class),
                 new \ReflectionClass(ResourceCategoryController::class),
-                new \ReflectionClass(CreateUserCategoryDTO::class),
-                new \ReflectionClass(CreateResourceCategoryDTO::class),
+                new \ReflectionClass(CreateCategoryDTO::class),
                 new \ReflectionClass(RenameCategoryDTO::class),
                 new \ReflectionClass(UserCategoryResponse::class),
                 new \ReflectionClass(ResourceCategoryResponse::class),

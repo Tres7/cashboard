@@ -21,20 +21,21 @@ class ResourceCategory extends AbstractCategory
     #[ORM\CustomIdGenerator(class: 'doctrine.uuid_generator')]
     private ?Uuid $id = null;
 
-    #[ORM\Column]
-    private string $resourceId;
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(name: 'resource_id', nullable: false, onDelete: 'CASCADE')]
+    private Resources $resource;
 
     #[ORM\Column]
     private \DateTimeImmutable $createdAt;
 
     public function __construct(
-        string $resourceId,
+        Resources $resource,
         string $name,
         CategoryKind $kind,
     ) {
         parent::__construct($name, $kind);
 
-        $this->resourceId = Uuid::fromString($resourceId)->toRfc4122();
+        $this->resource = $resource;
         $this->createdAt = new \DateTimeImmutable();
     }
 
@@ -43,9 +44,9 @@ class ResourceCategory extends AbstractCategory
         return $this->id;
     }
 
-    public function getResourceId(): string
+    public function getResource(): Resources
     {
-        return $this->resourceId;
+        return $this->resource;
     }
 
     public function getCreatedAt(): \DateTimeImmutable

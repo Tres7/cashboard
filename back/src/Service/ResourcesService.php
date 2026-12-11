@@ -4,28 +4,47 @@ namespace App\Service;
 
 use App\Entity\Resources;
 use App\Entity\User;
+use App\Entity\UserCategory;
 use App\Exception\ApiProblem;
 use App\Repository\ResourcesRepository;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Repository\UserCategoryRepository;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Uid\Uuid;
 
 class ResourcesService
 {
     public function __construct(
         private readonly ResourcesRepository $resourcesRepository,
-        private readonly EntityManagerInterface $entityManager,
+        private readonly UserCategoryRepository $userCategories,
         //private readonly OperationRepository $operationRepository,
     ) {}
 
-    public function create(User $owner, string $name, bool $isShared): Resources
+    /** @param list<string> $userCategoryIds */
+    public function create(User $owner, string $name, bool $isShared, array $userCategoryIds = []): Resources
     {
+        $ids = [];
+        foreach ($userCategoryIds as $value) {
+            $id = Uuid::fromString($value);
+            $ids[$id->toRfc4122()] = $id;
+        }
+
+        $selected = $ids === [] ? [] : $this->userCategories->findSelectedForOwner($owner, array_values($ids));
+        if (count($selected) !== count($ids)) {
+            throw new ApiProblem(
+                status: Response::HTTP_NOT_FOUND,
+                problemCode: 'user_category_not_found',
+                title: 'Catégorie personnelle introuvable',
+                detail: 'Une catégorie personnelle sélectionnée est introuvable.',
+            );
+        }
+
         $resource = (new Resources())
             ->setOwnerId($owner)
             ->setName($name)
             ->setIsShared($isShared);
 
-        $this->entityManager->persist($resource);
-        $this->entityManager->flush();
+        $copies = array_map(static fn (UserCategory $category) => $category->copyToResource($resource), $selected);
+        $this->resourcesRepository->saveWithCategories($resource, $copies);
 
         return $resource;
     }
@@ -37,7 +56,7 @@ class ResourcesService
 
     public function getResource(User $user, Uuid $id): Resources
     {
-        $resource = $this->resourcesRepository->findOneAccessibleBy($id, $user);
+        $resource = $this->resourcesRepository->findOneAccessible($id, $user);
 
         if ($resource === null) {
             throw new ApiProblem(
@@ -70,8 +89,7 @@ class ResourcesService
 
     public function delete(Resources $resource): void
     {
-        $this->entityManager->remove($resource);
-        $this->entityManager->flush();
+        $this->resourcesRepository->remove($resource);
     }
 
     public function getBalance(Resources $resource): int

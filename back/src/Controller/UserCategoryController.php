@@ -3,7 +3,7 @@
 namespace App\Controller;
 
 use App\DTO\CategoryListQueryDTO;
-use App\DTO\CreateUserCategoryDTO;
+use App\DTO\CreateCategoryDTO;
 use App\DTO\RenameCategoryDTO;
 use App\DTO\Response\UserCategoryPageResponse;
 use App\DTO\Response\UserCategoryResponse;
@@ -24,8 +24,8 @@ use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 #[OA\Tag(name: 'Catégories utilisateur')]
 final class UserCategoryController
 {
-    private const PATH = '/api/v1/user-categories';
-    private const ITEM_PATH = '/{userCategoryId}';
+    private const PATH = '/api/v1/me/categories';
+    private const ITEM_PATH = '/{categoryId}';
 
     public function __construct(
         private readonly UserCategoryService $categories,
@@ -79,7 +79,7 @@ final class UserCategoryController
         operationId: 'post_api_v1_user_categories_create',
         security: [new OA\Security\Requirement(scheme: 'Bearer')],
     )]
-    #[OA\RequestBody(required: true, content: new OA\Schema(ref: CreateUserCategoryDTO::class))]
+    #[OA\RequestBody(required: true, content: new OA\Schema(ref: CreateCategoryDTO::class))]
     #[OA\Response(
         response: 201,
         description: 'Catégorie créée',
@@ -96,7 +96,7 @@ final class UserCategoryController
             acceptFormat: 'json',
             serializationContext: [AbstractNormalizer::ALLOW_EXTRA_ATTRIBUTES => false],
         )]
-        CreateUserCategoryDTO $input,
+        CreateCategoryDTO $input,
     ): JsonResponse {
         $category = $this->categories->create($user, $input->name, $input->kind);
 
@@ -110,7 +110,7 @@ final class UserCategoryController
         security: [new OA\Security\Requirement(scheme: 'Bearer')],
     )]
     #[OA\RequestBody(required: true, content: new OA\Schema(ref: RenameCategoryDTO::class))]
-    #[OA\Parameter(name: 'userCategoryId', in: 'path', required: true, schema: new OA\Schema(type: 'string', format: 'uuid'))]
+    #[OA\Parameter\Path(name: 'categoryId', schema: new OA\Schema(type: 'string', format: 'uuid'))]
     #[OA\Response(
         response: 200,
         description: 'Catégorie renommée',
@@ -124,14 +124,14 @@ final class UserCategoryController
     #[ProblemResponse(422, 'Champs invalides')]
     public function rename(
         #[CurrentUser] User $user,
-        string $userCategoryId,
+        string $categoryId,
         #[MapRequestPayload(
             acceptFormat: 'json',
             serializationContext: [AbstractNormalizer::ALLOW_EXTRA_ATTRIBUTES => false],
         )]
         RenameCategoryDTO $input,
     ): JsonResponse {
-        $category = $this->categories->rename($user, $userCategoryId, $input->name);
+        $category = $this->categories->rename($user, $categoryId, $input->name);
 
         return new JsonResponse(UserCategoryResponse::fromCategory($category));
     }
@@ -142,13 +142,13 @@ final class UserCategoryController
         operationId: 'delete_api_v1_user_categories_delete',
         security: [new OA\Security\Requirement(scheme: 'Bearer')],
     )]
-    #[OA\Parameter(name: 'userCategoryId', in: 'path', required: true, schema: new OA\Schema(type: 'string', format: 'uuid'))]
+    #[OA\Parameter\Path(name: 'categoryId', schema: new OA\Schema(type: 'string', format: 'uuid'))]
     #[OA\Response(response: 204, description: 'Catégorie supprimée')]
     #[ProblemResponse(401, 'JWT manquant ou invalide')]
     #[ProblemResponse(404, 'Catégorie utilisateur introuvable (user_category_not_found)')]
-    public function delete(#[CurrentUser] User $user, string $userCategoryId): Response
+    public function delete(#[CurrentUser] User $user, string $categoryId): Response
     {
-        $this->categories->delete($user, $userCategoryId);
+        $this->categories->delete($user, $categoryId);
 
         return new Response(status: Response::HTTP_NO_CONTENT);
     }

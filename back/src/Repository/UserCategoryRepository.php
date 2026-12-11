@@ -7,6 +7,7 @@ use App\Entity\User;
 use App\Enum\CategoryKind;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use Symfony\Component\Uid\Uuid;
 
 /**
  * @extends ServiceEntityRepository<UserCategory>
@@ -43,6 +44,15 @@ class UserCategoryRepository extends ServiceEntityRepository
         $entityManager = $this->getEntityManager();
         $entityManager->persist($category);
         $entityManager->flush();
+    }
+
+    /**
+     * @param list<Uuid> $ids
+     * @return list<UserCategory>
+     */
+    public function findSelectedForOwner(User $owner, array $ids): array
+    {
+        return $this->findBy(['owner' => $owner, 'id' => $ids]);
     }
 
     public function remove(UserCategory $category): void

@@ -25,12 +25,14 @@ final readonly class ResourceCategoryResponse
     {
         $id = $category->getId()
             ?? throw new \LogicException('A persisted category must have an ID.');
+        $resourceId = $category->getResource()->getId()
+            ?? throw new \LogicException('The resource of a persisted category must have an ID.');
 
         return new self(
             $id->toRfc4122(),
             $category->getName(),
             $category->getKind(),
-            $category->getResourceId(),
+            $resourceId->toRfc4122(),
         );
     }
 }

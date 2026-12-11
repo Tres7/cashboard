@@ -39,9 +39,9 @@ class UserCategory extends AbstractCategory
         $this->createdAt = new \DateTimeImmutable();
     }
 
-    public function copyToResource(string $resourceId): ResourceCategory
+    public function copyToResource(Resources $resource): ResourceCategory
     {
-        return new ResourceCategory($resourceId, $this->getName(), $this->getKind());
+        return new ResourceCategory($resource, $this->getName(), $this->getKind());
     }
 
     public function getId(): ?Uuid

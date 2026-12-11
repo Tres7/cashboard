@@ -3,6 +3,7 @@
 namespace App\Repository;
 
 use App\Entity\ResourceCategory;
+use App\Entity\Resources;
 use App\Enum\CategoryKind;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
@@ -20,9 +21,14 @@ class ResourceCategoryRepository extends ServiceEntityRepository
     }
 
     /** @return array{items: list<ResourceCategory>, total: int} */
-    public function findPageForResource(string $resourceId, CategoryKind $kind, int $page, int $pageSize): array
+    public function findPageForResource(
+        Resources $resource,
+        CategoryKind $kind,
+        int $page,
+        int $pageSize
+    ): array
     {
-        $criteria = ['resourceId' => $resourceId, 'kind' => $kind];
+        $criteria = ['resource' => $resource, 'kind' => $kind];
         $total = $this->count($criteria);
 
         if ($total === 0 || $page - 1 > intdiv($total - 1, $pageSize)) {
@@ -40,7 +46,9 @@ class ResourceCategoryRepository extends ServiceEntityRepository
         $connection = $this->getEntityManager()->getConnection();
         $name = $candidate->getName();
         $kind = $candidate->getKind();
-        $resourceId = $candidate->getResourceId();
+        $resource = $candidate->getResource();
+        $resourceId = $resource->getId()
+            ?? throw new \LogicException('A resource must be persisted before creating a category separately.');
 
         // A conflicting row can disappear before the lookup if it is deleted concurrently.
         for ($attempt = 0; $attempt < 2; ++$attempt) {
@@ -51,7 +59,7 @@ class ResourceCategoryRepository extends ServiceEntityRepository
                     ON CONFLICT (resource_id, name, kind) DO NOTHING
                     RETURNING id
                     SQL,
-                [Uuid::v7()->toRfc4122(), $resourceId, $name, $kind->value, $candidate->getCreatedAt()],
+                [Uuid::v7()->toRfc4122(), $resourceId->toRfc4122(), $name, $kind->value, $candidate->getCreatedAt()],
                 [4 => Types::DATETIME_IMMUTABLE],
             );
 
@@ -62,7 +70,7 @@ class ResourceCategoryRepository extends ServiceEntityRepository
                 }
             }
 
-            $existing = $this->findOneBy(['resourceId' => $resourceId, 'name' => $name, 'kind' => $kind]);
+            $existing = $this->findOneBy(['resource' => $resource, 'name' => $name, 'kind' => $kind]);
             if ($existing !== null) {
                 return ['category' => $existing, 'created' => false];
             }

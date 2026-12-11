@@ -3,10 +3,12 @@
 namespace App\Service;
 
 use App\Entity\ResourceCategory;
+use App\Entity\Resources;
 use App\Entity\User;
 use App\Enum\CategoryKind;
 use App\Exception\ApiProblem;
 use App\Repository\ResourceCategoryRepository;
+use App\Repository\ResourcesRepository;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Uid\Uuid;
@@ -15,6 +17,7 @@ final class ResourceCategoryService
 {
     public function __construct(
         private readonly ResourceCategoryRepository $categories,
+        private readonly ResourcesRepository $resources,
     ) {
     }
 
@@ -26,22 +29,23 @@ final class ResourceCategoryService
         int $page,
         int $pageSize,
     ): array {
-        $this->requireReadAccess($user, $resourceId);
+        $resource = $this->findVisibleResource($user, $resourceId);
 
-        return $this->categories->findPageForResource($resourceId->toRfc4122(), $kind, $page, $pageSize);
+        return $this->categories->findPageForResource($resource, $kind, $page, $pageSize);
     }
 
     /** @return array{category: ResourceCategory, created: bool} */
     public function create(User $user, Uuid $resourceId, string $name, CategoryKind $kind): array
     {
-        $this->requireCreationAccess($user, $resourceId);
+        $resource = $this->findVisibleResource($user, $resourceId);
+        $this->ensureActive($resource);
 
-        return $this->categories->findOrInsert(new ResourceCategory($resourceId->toRfc4122(), $name, $kind));
+        return $this->categories->findOrInsert(new ResourceCategory($resource, $name, $kind));
     }
 
-    public function rename(User $user, string $categoryId, string $name): ResourceCategory
+    public function rename(User $user, Uuid $resourceId, Uuid $categoryId, string $name): ResourceCategory
     {
-        $category = $this->findForManagement($user, $categoryId);
+        $category = $this->findForManagement($user, $resourceId, $categoryId);
         if ($category->hasSameNameAndKind($name, $category->getKind())) {
             return $category;
         }
@@ -66,36 +70,58 @@ final class ResourceCategoryService
         return $category;
     }
 
-    public function delete(User $user, string $categoryId): void
+    public function delete(User $user, Uuid $resourceId, Uuid $categoryId): void
     {
-        $this->categories->remove($this->findForManagement($user, $categoryId));
+        $this->categories->remove($this->findForManagement($user, $resourceId, $categoryId));
     }
 
-    private function findForManagement(User $user, string $categoryId): ResourceCategory
+    private function findForManagement(User $user, Uuid $resourceId, Uuid $categoryId): ResourceCategory
     {
-        // TODO: Find the category, then check resource visibility, ownership and archive status.
-        throw $this->resourcesUnavailable();
+        $resource = $this->findVisibleResource($user, $resourceId);
+        $category = $this->categories->findOneBy(['id' => $categoryId, 'resource' => $resource]);
+
+        if ($category === null) {
+            throw new ApiProblem(
+                status: Response::HTTP_NOT_FOUND,
+                problemCode: 'resource_category_not_found',
+                title: 'Catégorie introuvable',
+                detail: 'La catégorie est inaccessible ou introuvable.',
+            );
+        }
+
+        if (!$resource->getOwnerId()?->getId()?->equals($user->getId())) {
+            throw new ApiProblem(
+                status: Response::HTTP_FORBIDDEN,
+                problemCode: 'resource_owner_required',
+                title: 'Accès refusé',
+                detail: 'Droits du propriétaire requis.',
+            );
+        }
+
+        $this->ensureActive($resource);
+
+        return $category;
     }
 
-    private function requireReadAccess(User $user, Uuid $resourceId): void
+    private function findVisibleResource(User $user, Uuid $resourceId): Resources
     {
-        // TODO: Check that the resource exists and is visible to the user.
-        throw $this->resourcesUnavailable();
-    }
-
-    private function requireCreationAccess(User $user, Uuid $resourceId): void
-    {
-        // TODO: Check resource visibility and reject creation on an archived resource.
-        throw $this->resourcesUnavailable();
-    }
-
-    private function resourcesUnavailable(): ApiProblem
-    {
-        return new ApiProblem(
-            status: Response::HTTP_SERVICE_UNAVAILABLE,
-            problemCode: 'resource_catalog_unavailable',
-            title: 'Ressources temporairement indisponibles',
-            detail: 'Les catégories des ressources ne sont pas encore disponibles.',
+        return $this->resources->findOneAccessible($resourceId, $user) ?? throw new ApiProblem(
+            status: Response::HTTP_NOT_FOUND,
+            problemCode: 'resource_not_found',
+            title: 'Ressource introuvable',
+            detail: 'La ressource est inaccessible ou introuvable.',
         );
+    }
+
+    private function ensureActive(Resources $resource): void
+    {
+        if ($resource->isArchived()) {
+            throw new ApiProblem(
+                status: Response::HTTP_CONFLICT,
+                problemCode: 'resource_archived',
+                title: 'Ressource archivée',
+                detail: 'La ressource est archivée.',
+            );
+        }
     }
 }
