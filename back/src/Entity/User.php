@@ -8,6 +8,8 @@ use Symfony\Bridge\Doctrine\Types\UuidType;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Uid\Uuid;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 
 #[ORM\Entity(repositoryClass: UserRepository::class)]
 #[ORM\Table(name: '`user`')]
@@ -58,6 +60,18 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $emailVerifyTokenExpiresAt = null;
+
+    /**
+    * @var Collection<int, Resources>
+    */
+    #[ORM\OneToMany(targetEntity: Resources::class, mappedBy: 'owner_id', orphanRemoval: true)]
+    private Collection $resources;
+
+
+    public function __construct()
+    {
+        $this->resources = new ArrayCollection();
+    }
 
     public function getId(): ?Uuid
     {
@@ -232,6 +246,35 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setEmailVerifyTokenExpiresAt(?\DateTimeImmutable $emailVerifyTokenExpiresAt): static
     {
         $this->emailVerifyTokenExpiresAt = $emailVerifyTokenExpiresAt;
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, Resources>
+     */
+    public function getResources(): Collection
+    {
+        return $this->resources;
+    }
+
+    public function addResource(Resources $resource): static
+    {
+        if (!$this->resources->contains($resource)) {
+            $this->resources->add($resource);
+            $resource->setOwnerId($this);
+        }
+
+        return $this;
+    }
+
+    public function removeResource(Resources $resource): static
+    {
+        if ($this->resources->removeElement($resource)) {
+            if ($resource->getOwnerId() === $this) {
+                $resource->setOwnerId(null);
+            }
+        }
 
         return $this;
     }
