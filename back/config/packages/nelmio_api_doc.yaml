@@ -26,4 +26,4 @@ nelmio_api_doc:
                                 type: array
                                 items: { type: string }
     areas:
-        path_patterns: ['^/api(?:/|$)']
+        path_patterns: ['^/api(?:/|$)(?!v1/(?:user|resource)-categories(?:/|$))']
