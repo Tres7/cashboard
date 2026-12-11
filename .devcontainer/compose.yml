@@ -1,23 +1,5 @@
 services:
   app:
-    build:
-      context: ./.devcontainer
-      dockerfile: Dockerfile
     command: ["sleep", "infinity"]
     working_dir: /workspaces/cashboard
-    volumes:
-      - .:/workspaces/cashboard
-      - back_vendor:/workspaces/cashboard/back/vendor
-      - back_var:/workspaces/cashboard/back/var
-    environment:
-      CASHBOARD_DB_HOST: db
-      CASHBOARD_SMTP_HOST: mailpit
-    depends_on:
-      db:
-        condition: service_healthy
-      mailpit:
-        condition: service_started
-
-volumes:
-  back_vendor:
-  back_var:
+    ports: !reset []
