@@ -3,6 +3,8 @@ nelmio_api_doc:
         info:
             title: Cashboard API
             version: '1.0.0'
+        security:
+            - Bearer: []
         components:
             securitySchemes:
                 Bearer:
@@ -35,7 +37,7 @@ nelmio_api_doc:
                         ownerId: { type: string, format: uuid }
                         isShared: { type: boolean, example: true }
                         isArchived: { type: boolean, example: false }
-                        balance: { type: number, example: 0 }
+                        balance: { type: integer, description: 'Solde en centimes', example: 0 }
                         createdAt: { type: string, format: date-time }
                         updatedAt: { type: string, format: date-time }
     areas:
