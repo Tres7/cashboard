@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\DTO\CreateResourceDTO;
 use App\Entity\User;
 use App\Exception\ApiProblem;
+use App\OpenApi\ProblemResponse;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -16,6 +17,7 @@ use App\Entity\Resources;
 use App\Service\ResourcesService;
 use Symfony\Component\Uid\Uuid;
 use Symfony\Component\Routing\Requirement\Requirement;
+
 use OpenApi\Spec\MediaType\Json;
 use OpenApi\Spec\Operation\Delete;
 use OpenApi\Spec\Operation\Get;
@@ -28,24 +30,26 @@ use OpenApi\Spec\RequestBody;
 use OpenApi\Spec\Response as OAResponse;
 use OpenApi\Spec\Schema;
 
-#[Route('/api/v1/resources')]
+#[Route(self::PATH)]
 #[Tag(name: 'Ressources', description: 'Ressources personnelles et partagées')]
 final class ResourcesController extends AbstractController
 {
+    public const PATH = '/api/v1/resources';
+
     public function __construct(
         private readonly ResourcesService $resourcesService,
     ) {}
 
-    #[Route('', name: 'resource_create', methods: ['POST'])]
+    #[Route('', name: 'resource_create', methods: ['POST'], format: 'json')]
     #[Post(
-        path: '/api/v1/resources',
-        tags: ['Ressources'],
+        path: self::PATH,
+        operationId: 'post_resource_create',
         summary: 'Créer une ressource',
-        description: 'Crée une ressource à partir de name et isShared. L’utilisateur courant en devient propriétaire. Le solde initial est nul.',
+        description: 'Crée une ressource et copie les catégories utilisateur sélectionnées. L’utilisateur courant en devient propriétaire. Le solde initial est nul.',
         requestBody: new RequestBody(
             required: true,
-            description: 'Nom et type de la ressource',
-            content: new Json(ref: '#/components/schemas/CreateResourceDTO')
+            description: 'Nom, type et catégories utilisateur à copier',
+            content: new Json(ref: CreateResourceDTO::class)
         ),
         responses: [
             new OAResponse(
@@ -97,22 +101,18 @@ final class ResourcesController extends AbstractController
                     ]
                 )
             ),
-            new OAResponse(
-                response: Response::HTTP_BAD_REQUEST,
-                description: 'Données invalides',
-                content: new Json(ref: '#/components/schemas/Problem')
-            ),
-            new OAResponse(
-                response: Response::HTTP_UNAUTHORIZED,
-                description: 'JWT valide requis'
-            ),
         ]
     )]
+    #[ProblemResponse(400, 'Corps JSON mal formé')]
+    #[ProblemResponse(401, 'JWT valide requis')]
+    #[ProblemResponse(404, 'Catégorie utilisateur sélectionnée inaccessible ou introuvable')]
+    #[ProblemResponse(415, 'Format de requête non pris en charge')]
+    #[ProblemResponse(422, 'Champs invalides')]
     public function create(
-        #[MapRequestPayload(validationFailedStatusCode: Response::HTTP_BAD_REQUEST)] CreateResourceDTO $dto,
+        #[MapRequestPayload(acceptFormat: 'json')] CreateResourceDTO $dto,
         #[CurrentUser] User $user,
     ): JsonResponse {
-        $resource = $this->resourcesService->create($user, trim($dto->name), $dto->isShared);
+        $resource = $this->resourcesService->create($user, trim($dto->name), $dto->isShared, $dto->userCategoryIds);
 
         return $this->json([
             'id' => (string) $resource->getId(),
@@ -124,42 +124,28 @@ final class ResourcesController extends AbstractController
             'createdAt' => $resource->getCreatedAt()->format(\DATE_ATOM),
             'updatedAt' => $resource->getUpdatedAt()->format(\DATE_ATOM),
         ], Response::HTTP_CREATED, [
-            'Location' => '/api/v1/resources/' . $resource->getId(),
+            'Location' => $this->generateUrl('resources_show', ['resourceId' => (string) $resource->getId()]),
         ]);
     }
 
     #[Route('/{resourceId}', name: 'resource_delete', requirements: ['resourceId' => Requirement::UUID], methods: ['DELETE'])]
     #[Delete(
-        path: '/api/v1/resources/{resourceId}',
-        tags: ['Ressources'],
+        path: self::PATH.'/{resourceId}',
+        operationId: 'delete_resource_delete',
         summary: 'Supprimer une ressource',
         description: 'Le propriétaire supprime une ressource personnelle ou partagée sans opération associée.',
+        parameters: [new Path(name: 'resourceId', schema: new Schema(type: 'string', format: 'uuid'))],
         responses: [
             new OAResponse(
                 response: Response::HTTP_NO_CONTENT,
                 description: 'Ressource supprimée'
             ),
-            new OAResponse(
-                response: Response::HTTP_UNAUTHORIZED,
-                description: 'JWT valide requis'
-            ),
-            new OAResponse(
-                response: Response::HTTP_FORBIDDEN,
-                description: 'Droits du propriétaire requis',
-                content: new Json(ref: '#/components/schemas/Problem')
-            ),
-            new OAResponse(
-                response: Response::HTTP_NOT_FOUND,
-                description: 'Ressource inaccessible ou introuvable',
-                content: new Json(ref: '#/components/schemas/Problem')
-            ),
-            new OAResponse(
-                response: Response::HTTP_CONFLICT,
-                description: 'La ressource est liée à une opération',
-                content: new Json(ref: '#/components/schemas/Problem')
-            ),
         ]
     )]
+    #[ProblemResponse(401, 'JWT valide requis')]
+    #[ProblemResponse(403, 'Droits du propriétaire requis')]
+    #[ProblemResponse(404, 'Ressource inaccessible ou introuvable')]
+    #[ProblemResponse(409, 'La ressource est liée à une opération')]
     public function delete(string $resourceId, #[CurrentUser] User $user): Response
     {
         $resource = $this->resourcesService->findAccessible(Uuid::fromString($resourceId), $user)
@@ -195,8 +181,8 @@ final class ResourcesController extends AbstractController
 
     #[Route('', name: 'resources_list', methods: ['GET'])]
     #[Get(
-        path: '/api/v1/resources',
-        tags: ['Ressources'],
+        path: self::PATH,
+        operationId: 'get_resources_list',
         summary: 'Lister ses ressources',
         description: 'Renvoie les ressources accessibles. Par défaut, seules les ressources actives (isArchived=false). isShared filtre en plus les ressources personnelles (false) ou partagées (true).',
         parameters: [
@@ -219,17 +205,10 @@ final class ResourcesController extends AbstractController
                 description: 'Liste des ressources',
                 content: new Json(type: 'array', items: new Schema(ref: '#/components/schemas/Resource'))
             ),
-            new OAResponse(
-                response: Response::HTTP_BAD_REQUEST,
-                description: 'Filtre invalide',
-                content: new Json(ref: '#/components/schemas/Problem')
-            ),
-            new OAResponse(
-                response: Response::HTTP_UNAUTHORIZED,
-                description: 'JWT valide requis'
-            ),
         ]
     )]
+    #[ProblemResponse(400, 'Filtre invalide')]
+    #[ProblemResponse(401, 'JWT valide requis')]
     public function list(
         #[CurrentUser] User $user,
         #[MapQueryParameter(validationFailedStatusCode: Response::HTTP_BAD_REQUEST)] bool $isArchived = false,
@@ -246,8 +225,8 @@ final class ResourcesController extends AbstractController
 
     #[Route('/{resourceId}', name: 'resources_show', requirements: ['resourceId' => Requirement::UUID], methods: ['GET'])]
     #[Get(
-        path: '/api/v1/resources/{resourceId}',
-        tags: ['Ressources'],
+        path: self::PATH.'/{resourceId}',
+        operationId: 'get_resources_show',
         summary: 'Consulter une ressource',
         description: 'Renvoie les informations de la ressource accessible et son solde courant.',
         parameters: [
@@ -264,17 +243,10 @@ final class ResourcesController extends AbstractController
                 description: 'Ressource',
                 content: new Json(ref: '#/components/schemas/Resource')
             ),
-            new OAResponse(
-                response: Response::HTTP_UNAUTHORIZED,
-                description: 'JWT valide requis'
-            ),
-            new OAResponse(
-                response: Response::HTTP_NOT_FOUND,
-                description: 'Ressource inaccessible ou introuvable',
-                content: new Json(ref: '#/components/schemas/Problem')
-            ),
         ]
     )]
+    #[ProblemResponse(401, 'JWT valide requis')]
+    #[ProblemResponse(404, 'Ressource inaccessible ou introuvable')]
     public function show(
         #[CurrentUser] User $user,
         Uuid $resourceId,
@@ -293,9 +265,7 @@ final class ResourcesController extends AbstractController
             'isShared' => $resource->isShared(),
             'isArchived' => $resource->isArchived(),
             'ownerId' => $resource->getOwnerId()->getId(),
-            'balance' => $this->resourcesService->getBalance($resource),
-            'createdAt' => $resource->getCreatedAt()->format(\DATE_ATOM),
-            'updatedAt' => $resource->getUpdatedAt()->format(\DATE_ATOM),
+            'balance' => $this->resourcesService->getBalance($resource)
         ];
     }
 }

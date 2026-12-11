@@ -10,3 +10,6 @@ variables:
   - secret: true
     name: password
     description: ""
+  - secret: true
+    name: new_password
+    description: ""

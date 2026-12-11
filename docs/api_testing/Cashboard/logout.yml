@@ -1,10 +1,11 @@
 info:
   name: Logout
   type: http
-  seq: 5
+  seq: 7
 http:
   method: POST
   url: "{{base_url}}/api/auth/logout"
+  auth: inherit
 runtime:
   scripts:
     - type: after-response

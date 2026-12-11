@@ -9,3 +9,9 @@ Anton : tempête d'idée et création des endpoints.
 Marianne : rédaction des endpoints et tempête d'idée.
 Godwin : participation à la tempête d'idée et création du git.
 Mickael : Participation à la tempête d'idée et création du journal.md. 
+
+**11.12.2026**
+Anton : création d'erreur propre APIProblem, création de Category et création de Tests et swagger.
+Mickael : création de tests unitaire pour Users et Swagger pour MeController et AuthController 
+Godwin : Pairprogramming : création entity et Controller Resources avec tests unitaire et swagger
+Marianne : Pairprogramming : création entity et Controller Resources avec tests unitaire et swagger ainsi que lead de réunion de lancement de journée

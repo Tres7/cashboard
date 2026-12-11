@@ -1,0 +1,20 @@
+info:
+  name: Update profile
+  type: http
+  seq: 4
+http:
+  method: PATCH
+  url: "{{base_url}}/api/v1/me"
+  auth: inherit
+  body:
+    type: json
+    data: |-
+      {"name": "{{display_name}}"}
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("The profile contains the new name", () => {
+          expect(res.status).to.equal(200);
+          expect(res.body.name).to.equal(bru.getEnvVar("display_name").trim());
+        });

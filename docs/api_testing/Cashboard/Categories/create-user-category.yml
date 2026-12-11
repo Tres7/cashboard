@@ -5,10 +5,10 @@ info:
 
 http:
   method: POST
-  url: "{{base_url}}/api/v1/user-categories"
+  url: "{{base_url}}/api/v1/me/categories"
   body:
     type: json
-    data: '{"name": "{{category_check_name}}", "kind": "income"}'
+    data: '{"name": "{{category_check_name}}", "kind": "expense"}'
   auth: inherit
 
 runtime:

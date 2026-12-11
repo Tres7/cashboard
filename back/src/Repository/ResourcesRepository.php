@@ -3,6 +3,7 @@
 namespace App\Repository;
 
 use App\Entity\Resources;
+use App\Entity\ResourceCategory;
 use App\Entity\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
@@ -21,18 +22,17 @@ class ResourcesRepository extends ServiceEntityRepository
 
     public function findOneAccessible(Uuid $id, User $user): ?Resources
     {
-        return $this->createQueryBuilder('r')
-            ->andWhere('r.id = :id')
-            ->andWhere('r.owner_id = :user OR r.is_shared = true')
-            ->setParameter('id', $id, UuidType::NAME)
-            ->setParameter('user', $user->getId(), UuidType::NAME)
-            ->getQuery()
-            ->getOneOrNullResult();
+        // Shared resources become visible to other users once participation can be checked.
+        return $this->findOneBy([
+            'id' => $id,
+            'owner_id' => $user,
+        ]);
     }
+
     /*
      * @return Resources[]
     */
-    public function findAccessibleBy(User $user, bool $isArchived, ?bool $isShared) : array 
+    public function findAccessibleBy(User $user, bool $isArchived, ?bool $isShared) : array
     {
         $qb = $this->createQueryBuilder('r')
             ->andWhere('r.owner_id = :user')
@@ -49,39 +49,23 @@ class ResourcesRepository extends ServiceEntityRepository
         return $qb->getQuery()->getResult();
     }
 
-    /*
-     * @return Resources[]
-    */
-    public function findOneAccessibleBy(Uuid $id, User $user): ?Resources
+    /** @param list<ResourceCategory> $categories */
+    public function saveWithCategories(Resources $resource, array $categories): void
     {
-        return $this->findOneBy([
-            'id' => $id, 
-            'owner_id' => $user
-        ]);
+        $entityManager = $this->getEntityManager();
+        $entityManager->persist($resource);
+
+        foreach ($categories as $category) {
+            $entityManager->persist($category);
+        }
+
+        $entityManager->flush();
     }
 
-//    /**
-//     * @return Resources[] Returns an array of Resources objects
-//     */
-//    public function findByExampleField($value): array
-//    {
-//        return $this->createQueryBuilder('r')
-//            ->andWhere('r.exampleField = :val')
-//            ->setParameter('val', $value)
-//            ->orderBy('r.id', 'ASC')
-//            ->setMaxResults(10)
-//            ->getQuery()
-//            ->getResult()
-//        ;
-//    }
-
-//    public function findOneBySomeField($value): ?Resources
-//    {
-//        return $this->createQueryBuilder('r')
-//            ->andWhere('r.exampleField = :val')
-//            ->setParameter('val', $value)
-//            ->getQuery()
-//            ->getOneOrNullResult()
-//        ;
-//    }
+    public function remove(Resources $resource): void
+    {
+        $entityManager = $this->getEntityManager();
+        $entityManager->remove($resource);
+        $entityManager->flush();
+    }
 }

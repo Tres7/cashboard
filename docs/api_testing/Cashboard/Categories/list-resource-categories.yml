@@ -1,18 +1,22 @@
 info:
-  name: List resource categories while catalog is unavailable
+  name: List copied resource categories
   type: http
-  seq: 10
+  seq: 11
 http:
   method: GET
-  url: "{{base_url}}/api/v1/resource-categories?resourceId=01a10000-0000-7000-8000-000000000001"
+  url: "{{base_url}}/api/v1/resources/{{category_check_resource_id}}/categories"
   auth: inherit
 runtime:
   scripts:
     - type: tests
       code: |-
-        test("List resource categories while catalog is unavailable returns 503", () => {
-          expect(res.status).to.equal(503);
-          expect(res.getHeader("content-type")).to.include("application/problem+json");
-          expect(res.body.status).to.equal(503);
-          expect(res.body.code).to.equal("resource_catalog_unavailable");
+        test("The selected category was copied to the resource", () => {
+          expect(res.status).to.equal(200);
+          expect(res.body.total).to.equal(1);
+          expect(res.body.items).to.have.lengthOf(1);
+          const category = res.body.items[0];
+          expect(category.id).to.be.a("string").and.not.equal(bru.getVar("category_check_id"));
+          expect(category.resourceId).to.equal(bru.getVar("category_check_resource_id"));
+          expect(category.name).to.equal(bru.getVar("category_check_name") + " renamed");
+          expect(category.kind).to.equal("expense");
         });
