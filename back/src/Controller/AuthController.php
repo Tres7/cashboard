@@ -17,7 +17,7 @@ use OpenApi\Spec\Response;
 use OpenApi\Spec\Property;
 use OpenApi\Spec\Schema;
 
-#[Route('/api/auth')]
+#[Route('/api/v1/auth')]
 final class AuthController extends AbstractController
 {
     public function __construct(
@@ -26,7 +26,7 @@ final class AuthController extends AbstractController
 
     #[Route('/register', name: 'app_auth_register', methods: ['POST'])]
     #[Post(
-        path: '/api/auth/register',
+        path: '/api/v1/auth/register',
         summary: 'Inscription d’un nouvel utilisateur',
         description: 'Crée un compte utilisateur, envoie un e-mail de confirmation et retourne l’identifiant créé.',
         requestBody: new RequestBody(
