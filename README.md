@@ -37,7 +37,7 @@ séquence.
 - Saisie des virements
 - Saisie des dépenses
 - Consultation de l'historique
-- Création de catégories de revenus et dépenses
+- Gestion des catégories utilisateur et des catégories de chaque ressource
 - Consultation des totaux sur une période choisie
 - Renommer (catégorie ou ressource)
 - Supprimer (catégorie ou ressource)
@@ -58,9 +58,9 @@ séquence.
 
 - L’utilisateur peut saisir manuellement des revenus, des dépenses et des virements, puis consulter l’historique. Seul l’auteur peut modifier ou supprimer une opération, à condition d’avoir encore accès à toutes les ressources concernées. Cette règle s’applique également au propriétaire d’une ressource partagée. Un virement débite la ressource source et crédite la ressource destinataire.
 
-- L’utilisateur peut créer des catégories de revenus et de dépenses et consulter leurs totaux sur une période choisie. Les rapports personnels couvrent les opérations des ressources personnelles actives et archivées. Chaque ressource partagée a ses propres catégories. Les virements sont comptabilisés séparément des revenus et des dépenses.
+- L’utilisateur gère ses catégories de revenus et de dépenses. À la création d’une ressource, il choisit les catégories utilisateur à copier. Chaque ressource, personnelle ou partagée, a ses propres catégories. Les rapports personnels couvrent les ressources personnelles actives et archivées. Les virements sont comptabilisés séparément.
 
-- Le propriétaire de la catégorie personnelle ou de la ressource partagée peut renommer ou supprimer la catégorie. Le changement de nom s’applique à tout l’historique. Après suppression, les opérations conservent leurs montants et s’affichent sous « Sans catégorie ». Une catégorie est obligatoire à la création d’un revenu ou d’une dépense. Si la catégorie d’une opération a été supprimée, l’utilisateur peut modifier son montant en laissant la catégorie vide ou en attribuer une nouvelle.
+- Le propriétaire d’une ressource peut renommer ou supprimer ses catégories. Le nouveau nom apparaît dans l’historique de cette ressource. Après suppression, les opérations conservent leurs montants et s’affichent sous « Sans catégorie ». La catégorie utilisateur d’origine et les catégories des autres ressources sont conservées. Renommer ou supprimer une catégorie utilisateur préserve les catégories déjà copiées. À la création d’un revenu ou d’une dépense, une catégorie de la ressource concernée est obligatoire. Après sa suppression, l’utilisateur peut modifier le montant sans catégorie ou en attribuer une autre de cette ressource.
 
 - Le propriétaire peut supprimer une ressource sans opération. Toute opération liée, y compris un virement, empêche sa suppression.
 
