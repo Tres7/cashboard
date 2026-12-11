@@ -1,0 +1,23 @@
+info:
+  name: Reject blank category name
+  type: http
+  seq: 7
+http:
+  method: POST
+  url: "{{base_url}}/api/v1/user-categories"
+  auth: inherit
+  body:
+    type: json
+    data: |-
+      {"name": " ", "kind": "expense"}
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Reject blank category name returns 422", () => {
+          expect(res.status).to.equal(422);
+          expect(res.body.errors.name).to.be.an("array").that.is.not.empty;
+          expect(res.getHeader("content-type")).to.include("application/problem+json");
+          expect(res.body.status).to.equal(422);
+          expect(res.body.code).to.equal("validation_failed");
+        });
