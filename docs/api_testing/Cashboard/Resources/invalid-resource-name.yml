@@ -1,0 +1,23 @@
+info:
+  name: Reject blank resource name
+  type: http
+  seq: 8
+http:
+  method: POST
+  url: "{{base_url}}/api/v1/resources"
+  auth: inherit
+  body:
+    type: json
+    data: |-
+      {"name": " ", "isShared": false}
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Reject blank resource name returns 400", () => {
+          expect(res.status).to.equal(400);
+          expect(res.body.errors.name).to.be.an("array").that.is.not.empty;
+          expect(res.getHeader("content-type")).to.include("application/problem+json");
+          expect(res.body.status).to.equal(400);
+          expect(res.body.code).to.equal("validation_failed");
+        });
