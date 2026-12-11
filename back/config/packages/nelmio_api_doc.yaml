@@ -1,0 +1,29 @@
+nelmio_api_doc:
+    documentation:
+        info:
+            title: Cashboard API
+            version: '1.0.0'
+        components:
+            securitySchemes:
+                Bearer:
+                    type: http
+                    scheme: bearer
+                    bearerFormat: JWT
+            schemas:
+                Problem:
+                    type: object
+                    required: [type, title, status, detail, instance, code]
+                    properties:
+                        type: { type: string, format: uri-reference }
+                        title: { type: string }
+                        status: { type: integer }
+                        detail: { type: string }
+                        instance: { type: string, format: uri }
+                        code: { type: string }
+                        errors:
+                            type: object
+                            additionalProperties:
+                                type: array
+                                items: { type: string }
+    areas:
+        path_patterns: ['^/api(?:/|$)']
