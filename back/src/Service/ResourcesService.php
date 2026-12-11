@@ -4,7 +4,7 @@ namespace App\Service;
 
 use App\Entity\Resources;
 use App\Entity\User;
-use App\Repository\OperationRepository;
+use App\Exception\ApiProblem;
 use App\Repository\ResourcesRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Uid\Uuid;
@@ -12,8 +12,8 @@ use Symfony\Component\Uid\Uuid;
 class ResourcesService
 {
     public function __construct(
-        private readonly EntityManagerInterface $entityManager,
         private readonly ResourcesRepository $resourcesRepository,
+        private readonly EntityManagerInterface $entityManager,
         //private readonly OperationRepository $operationRepository,
     ) {}
 
@@ -26,6 +26,27 @@ class ResourcesService
 
         $this->entityManager->persist($resource);
         $this->entityManager->flush();
+
+        return $resource;
+    }
+    
+    public function listResources(User $user, bool $isArchived, ?bool $isShared): array
+    {
+        return $this->resourcesRepository->findAccessibleBy($user, $isArchived, $isShared);
+    }
+
+    public function getResource(User $user, Uuid $id): Resources
+    {
+        $resource = $this->resourcesRepository->findOneAccessibleBy($id, $user);
+
+        if ($resource === null) {
+            throw new ApiProblem(
+                status: 404,
+                problemCode: 'resource_not_found',
+                title: 'Ressource introuvable',
+                detail: 'Cette ressource n’existe pas',
+            );
+        }
 
         return $resource;
     }
@@ -51,5 +72,10 @@ class ResourcesService
     {
         $this->entityManager->remove($resource);
         $this->entityManager->flush();
+    }
+
+    public function getBalance(Resources $resource): int
+    {
+        return 0;
     }
 }

@@ -5,15 +5,17 @@ namespace App\Controller;
 use App\DTO\CreateResourceDTO;
 use App\Entity\User;
 use App\Exception\ApiProblem;
-use App\Service\ResourcesService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
+use App\Entity\Resources;
+use App\Service\ResourcesService;
 use Symfony\Component\Uid\Uuid;
+use Symfony\Component\Routing\Requirement\Requirement;
 
 #[Route('/api/resources')]
 final class ResourcesController extends AbstractController
@@ -75,5 +77,43 @@ final class ResourcesController extends AbstractController
         $this->resourcesService->delete($resource);
 
         return new Response(null, Response::HTTP_NO_CONTENT);
+    }
+
+    #[Route('', name: 'resources_list', methods: ['GET'])]
+    public function list(
+        #[CurrentUser] User $user,
+        #[MapQueryParameter(validationFailedStatusCode: Response::HTTP_BAD_REQUEST)] bool $isArchived = false,
+        #[MapQueryParameter(validationFailedStatusCode: Response::HTTP_BAD_REQUEST)] ?bool $isShared = null,
+    ): JsonResponse {
+        $resources = $this->resourcesService->listResources($user, $isArchived, $isShared);
+
+        return $this->json(
+            array_map(
+                fn (Resources $resource) => $this->toArray($resource),
+            $resources,
+        ));
+    }
+
+    #[Route('/{id}', name: 'resources_show', methods: ['GET'])]
+    public function show(
+        #[CurrentUser] User $user,
+        Uuid $id,
+    ): JsonResponse {
+        $resource = $this->resourcesService->getResource($user, $id);
+        return $this->json(
+            $this->toArray($resource)
+        );
+    }
+
+    private function toArray(Resources $resource): array
+    {
+        return [
+            'id' => $resource->getId(),
+            'name' => $resource->getName(),
+            'isShared' => $resource->isShared(),
+            'isArchived' => $resource->isArchived(),
+            'ownerId' => $resource->getOwnerId()->getId(),
+            'balance' => $this->resourcesService->getBalance($resource)
+        ];
     }
 }
