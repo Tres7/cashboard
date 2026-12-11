@@ -1,0 +1,22 @@
+info:
+  name: Reject duplicate user category
+  type: http
+  seq: 4
+http:
+  method: POST
+  url: "{{base_url}}/api/v1/user-categories"
+  auth: inherit
+  body:
+    type: json
+    data: |-
+      {"name": "{{category_check_name}}", "kind": "expense"}
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Reject duplicate user category returns 409", () => {
+          expect(res.status).to.equal(409);
+          expect(res.getHeader("content-type")).to.include("application/problem+json");
+          expect(res.body.status).to.equal(409);
+          expect(res.body.code).to.equal("user_category_already_exists");
+        });

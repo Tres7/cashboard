@@ -1,0 +1,21 @@
+info:
+  name: Reject malformed category JSON
+  type: http
+  seq: 6
+http:
+  method: POST
+  url: "{{base_url}}/api/v1/user-categories"
+  auth: inherit
+  body:
+    type: json
+    data: |-
+      {"name": "Bruno", "kind": "expense"
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Reject malformed category JSON returns 400", () => {
+          expect(res.status).to.equal(400);
+          expect(res.getHeader("content-type")).to.include("application/problem+json");
+          expect(res.body.status).to.equal(400);
+        });

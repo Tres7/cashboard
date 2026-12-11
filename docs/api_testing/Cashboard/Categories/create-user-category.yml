@@ -1,0 +1,39 @@
+info:
+  name: Create user category
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{base_url}}/api/v1/user-categories"
+  body:
+    type: json
+    data: '{"name": "{{category_check_name}}", "kind": "income"}'
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        bru.setVar("category_check_name", `Bruno ${Date.now()}`);
+        bru.deleteVar("category_check_id");
+    - type: after-response
+      code: |-
+        if (res.status === 201 && typeof res.body?.id === "string") {
+          bru.setVar("category_check_id", res.body.id);
+        }
+    - type: tests
+      code: |-
+        test("Create user category returns 201", () => {
+          expect(res.status).to.equal(201);
+          expect(res.body.id).to.be.a("string");
+          expect(res.body.name).to.equal(bru.getVar("category_check_name"));
+          expect(res.body.kind).to.equal("expense");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
