@@ -34,8 +34,8 @@ final class MeController extends AbstractController
         summary: 'Récupérer le profil de l’utilisateur connecté',
         description: 'Retourne l’identifiant, le nom et l’adresse e-mail de l’utilisateur authentifié.',
         responses: [
-            new Response(
-                response: HttpResponse::HTTP_OK,
+            new OAResponse(
+                response: Response::HTTP_OK,
                 description: 'Profil utilisateur',
                 content: new Json(
                     required: ['id', 'name', 'email'],
