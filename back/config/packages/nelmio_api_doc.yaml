@@ -25,5 +25,18 @@ nelmio_api_doc:
                             additionalProperties:
                                 type: array
                                 items: { type: string }
+
+                Resource:
+                    type: object
+                    required: [id, name, ownerId, isShared, isArchived, balance, createdAt, updatedAt]
+                    properties:
+                        id: { type: string, format: uuid }
+                        name: { type: string, example: Cagnotte Anniversaire Julie }
+                        ownerId: { type: string, format: uuid }
+                        isShared: { type: boolean, example: true }
+                        isArchived: { type: boolean, example: false }
+                        balance: { type: number, example: 0 }
+                        createdAt: { type: string, format: date-time }
+                        updatedAt: { type: string, format: date-time }
     areas:
         path_patterns: ['^/api(?:/|$)(?!v1/(?:user|resource)-categories(?:/|$))']
