@@ -9,6 +9,18 @@ Dans un premier temps, c'est le MVP qui sera conçu.
 - Postgres
 - Docker
 
+## Tester l’API avec Bruno
+
+Dans Bruno Desktop, sélectionnez **Open Collection** et ouvrez le dossier
+[`docs/api_testing/Cashboard`](docs/api_testing/Cashboard). Choisissez
+l’environnement **Local** et renseignez `email` et `password` dans les variables
+secrètes. Ajustez `base_url` si votre serveur Symfony utilise une autre adresse.
+
+Exécutez **Register** si le compte n’existe pas, puis **Login**, **Me**, **Refresh**
+et **Logout**. Bruno conserve le JWT en mémoire pour **Me** et envoie le cookie de
+renouvellement à **Refresh** et **Logout**. Utilisez la même adresse pour toute la
+séquence.
+
 ## Contexte
 - Ressource : une source d'argent de l'utilisateur, par exemple un compte bancaire ou des espèces
 

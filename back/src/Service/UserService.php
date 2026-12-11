@@ -5,10 +5,11 @@ namespace App\Service;
 use App\DTO\CreateUserDTO;
 use App\DTO\UpdateUserDTO;
 use App\Entity\User;
+use App\Exception\ApiProblem;
 use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use Gesdinet\JWTRefreshTokenBundle\Model\RevokeRefreshTokenManagerInterface;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
-use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 class UserService
 {
@@ -16,14 +17,20 @@ class UserService
         private readonly EntityManagerInterface $entityManager,
         private readonly UserPasswordHasherInterface $passwordHasher,
         private readonly UserRepository $userRepository,
+        private readonly RevokeRefreshTokenManagerInterface $refreshTokens,
     ) {}
 
     public function createUser(CreateUserDTO $createUserDTO): User
     {
 
-        $existngUser = $this->userRepository->findOneBy(['email' => $createUserDTO->email]);
-        if ($existngUser) {
-            throw new ConflictHttpException('User already exists');
+        $existingUser = $this->userRepository->findOneBy(['email' => $createUserDTO->email]);
+        if ($existingUser !== null) {
+            throw new ApiProblem(
+                status: 409,
+                problemCode: 'email_already_used',
+                title: 'Adresse e-mail déjà utilisée',
+                detail: 'Utilisez une autre adresse ou connectez-vous.',
+            );
         }
 
         $user = new User();
@@ -53,7 +60,6 @@ class UserService
     public function deleteUser(User $user)
     {
         $this->userRepository->delete($user);
-        $this->userRepository->flush();
     }
 
     public function changePassword(User $user, string $plainPassword): void

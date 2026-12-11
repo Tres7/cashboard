@@ -35,7 +35,7 @@ final class MeController extends AbstractController
     #[Route('/password-resets', name: 'reset_password', methods: ['PATCH'])]
     public function resetPassword(
         #[CurrentUser] User $user,
-        #[MapRequestPayload(validationFailedStatusCode: Response::HTTP_BAD_REQUEST)] 
+        #[MapRequestPayload(validationFailedStatusCode: Response::HTTP_UNPROCESSABLE_ENTITY)]
         ResetPasswordDTO $dto, 
         UserService $userService
     ): Response {
@@ -64,9 +64,10 @@ final class MeController extends AbstractController
     public function delete(
         #[CurrentUser()] User $user,
         UserService $userService
-        ): Response
+        ): JsonResponse
      {
+
         $userService->deleteUser($user);
-        return new Response(null, Response::HTTP_NO_CONTENT);
+        return new JsonResponse(null, JsonResponse::HTTP_NO_CONTENT);
     }
 }
