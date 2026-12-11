@@ -4,7 +4,7 @@ info:
   seq: 6
 http:
   method: POST
-  url: "{{base_url}}/api/v1/user-categories"
+  url: "{{base_url}}/api/v1/me/categories"
   auth: inherit
   body:
     type: json

@@ -1,0 +1,17 @@
+info:
+  name: Get test resource
+  type: http
+  seq: 13
+http:
+  method: GET
+  url: "{{base_url}}/api/v1/resources/{{category_check_resource_id}}"
+  auth: inherit
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("The resource matches the requested ID", () => {
+          expect(res.status).to.equal(200);
+          expect(res.body.id).to.equal(bru.getVar("category_check_resource_id"));
+          expect(res.body.balance).to.equal(0);
+        });

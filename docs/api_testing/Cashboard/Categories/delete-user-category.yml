@@ -1,10 +1,10 @@
 info:
   name: Delete test user category
   type: http
-  seq: 11
+  seq: 18
 http:
   method: DELETE
-  url: "{{base_url}}/api/v1/user-categories/{{category_check_id}}"
+  url: "{{base_url}}/api/v1/me/categories/{{category_check_id}}"
   auth: inherit
 runtime:
   scripts:

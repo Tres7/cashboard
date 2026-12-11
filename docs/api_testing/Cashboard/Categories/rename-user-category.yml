@@ -4,7 +4,7 @@ info:
   seq: 9
 http:
   method: PATCH
-  url: "{{base_url}}/api/v1/user-categories/{{category_check_id}}"
+  url: "{{base_url}}/api/v1/me/categories/{{category_check_id}}"
   auth: inherit
   body:
     type: json

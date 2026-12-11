@@ -1,0 +1,20 @@
+info:
+  name: Delete category test resource
+  type: http
+  seq: 17
+http:
+  method: DELETE
+  url: "{{base_url}}/api/v1/resources/{{category_check_resource_id}}"
+  auth: inherit
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.status === 204) {
+          bru.deleteVar("category_check_resource_id");
+        }
+    - type: tests
+      code: |-
+        test("Test resource deleted", () => {
+          expect(res.status).to.equal(204);
+        });
