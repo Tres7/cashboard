@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\DTO\CreateResourceDTO;
 use App\Entity\User;
 use App\Exception\ApiProblem;
+use App\OpenApi\ProblemResponse;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -17,7 +18,20 @@ use App\Service\ResourcesService;
 use Symfony\Component\Uid\Uuid;
 use Symfony\Component\Routing\Requirement\Requirement;
 
+use OpenApi\Spec\MediaType\Json;
+use OpenApi\Spec\Operation\Delete;
+use OpenApi\Spec\Operation\Get;
+use OpenApi\Spec\Operation\Post;
+use OpenApi\Spec\Tag;
+use OpenApi\Spec\Parameter\Path;
+use OpenApi\Spec\Parameter\Query;
+use OpenApi\Spec\Property;
+use OpenApi\Spec\RequestBody;
+use OpenApi\Spec\Response as OAResponse;
+use OpenApi\Spec\Schema;
+
 #[Route(self::PATH)]
+#[Tag(name: 'Ressources', description: 'Ressources personnelles et partagées')]
 final class ResourcesController extends AbstractController
 {
     public const PATH = '/api/v1/resources';
@@ -27,6 +41,73 @@ final class ResourcesController extends AbstractController
     ) {}
 
     #[Route('', name: 'resource_create', methods: ['POST'], format: 'json')]
+    #[Post(
+        path: self::PATH,
+        operationId: 'post_resource_create',
+        summary: 'Créer une ressource',
+        description: 'Crée une ressource et copie les catégories utilisateur sélectionnées. L’utilisateur courant en devient propriétaire. Le solde initial est nul.',
+        requestBody: new RequestBody(
+            required: true,
+            description: 'Nom, type et catégories utilisateur à copier',
+            content: new Json(ref: CreateResourceDTO::class)
+        ),
+        responses: [
+            new OAResponse(
+                response: Response::HTTP_CREATED,
+                description: 'Ressource créée',
+                content: new Json(
+                    required: ['id', 'name', 'ownerId', 'isShared', 'isArchived', 'balance', 'createdAt', 'updatedAt'],
+                    properties: [
+                        new Property(
+                            property: 'id',
+                            schema: new Schema(type: 'string', format: 'uuid', example: '01a26539-d03c-71ee-8e5c-51ae24679de3'),
+                            required: true
+                        ),
+                        new Property(
+                            property: 'name',
+                            schema: new Schema(type: 'string', example: 'Cagnotte Anniversaire Julie'),
+                            required: true
+                        ),
+                        new Property(
+                            property: 'ownerId',
+                            schema: new Schema(type: 'string', format: 'uuid', example: '01a26538-bbfb-71d9-afe9-bdead88fb3f0'),
+                            required: true
+                        ),
+                        new Property(
+                            property: 'isShared',
+                            schema: new Schema(type: 'boolean', example: true),
+                            required: true
+                        ),
+                        new Property(
+                            property: 'isArchived',
+                            schema: new Schema(type: 'boolean', example: false),
+                            required: true
+                        ),
+                        new Property(
+                            property: 'balance',
+                            schema: new Schema(type: 'number', example: 0),
+                            required: true
+                        ),
+                        new Property(
+                            property: 'createdAt',
+                            schema: new Schema(type: 'string', format: 'date-time', example: '2026-12-11T13:10:17+00:00'),
+                            required: true
+                        ),
+                        new Property(
+                            property: 'updatedAt',
+                            schema: new Schema(type: 'string', format: 'date-time', example: '2026-12-11T13:10:17+00:00'),
+                            required: true
+                        ),
+                    ]
+                )
+            ),
+        ]
+    )]
+    #[ProblemResponse(400, 'Corps JSON mal formé')]
+    #[ProblemResponse(401, 'JWT valide requis')]
+    #[ProblemResponse(404, 'Catégorie utilisateur sélectionnée inaccessible ou introuvable')]
+    #[ProblemResponse(415, 'Format de requête non pris en charge')]
+    #[ProblemResponse(422, 'Champs invalides')]
     public function create(
         #[MapRequestPayload(acceptFormat: 'json')] CreateResourceDTO $dto,
         #[CurrentUser] User $user,
@@ -48,6 +129,23 @@ final class ResourcesController extends AbstractController
     }
 
     #[Route('/{resourceId}', name: 'resource_delete', requirements: ['resourceId' => Requirement::UUID], methods: ['DELETE'])]
+    #[Delete(
+        path: self::PATH.'/{resourceId}',
+        operationId: 'delete_resource_delete',
+        summary: 'Supprimer une ressource',
+        description: 'Le propriétaire supprime une ressource personnelle ou partagée sans opération associée.',
+        parameters: [new Path(name: 'resourceId', schema: new Schema(type: 'string', format: 'uuid'))],
+        responses: [
+            new OAResponse(
+                response: Response::HTTP_NO_CONTENT,
+                description: 'Ressource supprimée'
+            ),
+        ]
+    )]
+    #[ProblemResponse(401, 'JWT valide requis')]
+    #[ProblemResponse(403, 'Droits du propriétaire requis')]
+    #[ProblemResponse(404, 'Ressource inaccessible ou introuvable')]
+    #[ProblemResponse(409, 'La ressource est liée à une opération')]
     public function delete(string $resourceId, #[CurrentUser] User $user): Response
     {
         $resource = $this->resourcesService->findAccessible(Uuid::fromString($resourceId), $user)
@@ -82,6 +180,35 @@ final class ResourcesController extends AbstractController
     }
 
     #[Route('', name: 'resources_list', methods: ['GET'])]
+    #[Get(
+        path: self::PATH,
+        operationId: 'get_resources_list',
+        summary: 'Lister ses ressources',
+        description: 'Renvoie les ressources accessibles. Par défaut, seules les ressources actives (isArchived=false). isShared filtre en plus les ressources personnelles (false) ou partagées (true).',
+        parameters: [
+            new Query(
+                name: 'isArchived',
+                description: 'true pour les ressources archivées',
+                required: false,
+                schema: new Schema(type: 'boolean', default: false)
+            ),
+            new Query(
+                name: 'isShared',
+                description: 'true : partagées, false : personnelles. Absent : toutes',
+                required: false,
+                schema: new Schema(type: 'boolean')
+            ),
+        ],
+        responses: [
+            new OAResponse(
+                response: Response::HTTP_OK,
+                description: 'Liste des ressources',
+                content: new Json(type: 'array', items: new Schema(ref: '#/components/schemas/Resource'))
+            ),
+        ]
+    )]
+    #[ProblemResponse(400, 'Filtre invalide')]
+    #[ProblemResponse(401, 'JWT valide requis')]
     public function list(
         #[CurrentUser] User $user,
         #[MapQueryParameter(validationFailedStatusCode: Response::HTTP_BAD_REQUEST)] bool $isArchived = false,
@@ -97,6 +224,29 @@ final class ResourcesController extends AbstractController
     }
 
     #[Route('/{resourceId}', name: 'resources_show', requirements: ['resourceId' => Requirement::UUID], methods: ['GET'])]
+    #[Get(
+        path: self::PATH.'/{resourceId}',
+        operationId: 'get_resources_show',
+        summary: 'Consulter une ressource',
+        description: 'Renvoie les informations de la ressource accessible et son solde courant.',
+        parameters: [
+            new Path(
+                name: 'resourceId',
+                description: 'Identifiant de la ressource',
+                required: true,
+                schema: new Schema(type: 'string', format: 'uuid')
+            ),
+        ],
+        responses: [
+            new OAResponse(
+                response: Response::HTTP_OK,
+                description: 'Ressource',
+                content: new Json(ref: '#/components/schemas/Resource')
+            ),
+        ]
+    )]
+    #[ProblemResponse(401, 'JWT valide requis')]
+    #[ProblemResponse(404, 'Ressource inaccessible ou introuvable')]
     public function show(
         #[CurrentUser] User $user,
         Uuid $resourceId,

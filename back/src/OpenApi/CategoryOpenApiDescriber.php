@@ -3,8 +3,10 @@
 namespace App\OpenApi;
 
 use App\Controller\ResourceCategoryController;
+use App\Controller\ResourcesController;
 use App\Controller\UserCategoryController;
 use App\DTO\CreateCategoryDTO;
+use App\DTO\CreateResourceDTO;
 use App\DTO\RenameCategoryDTO;
 use App\DTO\Response\ResourceCategoryPageResponse;
 use App\DTO\Response\ResourceCategoryResponse;
@@ -41,6 +43,8 @@ final readonly class CategoryOpenApiDescriber implements DescriberInterface
             ->addSource([
                 new \ReflectionClass(UserCategoryController::class),
                 new \ReflectionClass(ResourceCategoryController::class),
+                new \ReflectionClass(ResourcesController::class),
+                new \ReflectionClass(CreateResourceDTO::class),
                 new \ReflectionClass(CreateCategoryDTO::class),
                 new \ReflectionClass(RenameCategoryDTO::class),
                 new \ReflectionClass(UserCategoryResponse::class),
@@ -52,16 +56,16 @@ final readonly class CategoryOpenApiDescriber implements DescriberInterface
             ->build();
 
         if (!$result->isValid()) {
-            throw new \RuntimeException('Unable to build the category OpenAPI documentation.');
+            throw new \RuntimeException('Unable to build the resource and category OpenAPI documentation.');
         }
 
-        $categories = $result->toArray();
+        $documentation = $result->toArray();
         Util::merge($api, [
-            'paths' => $categories['paths'],
+            'paths' => $documentation['paths'],
             'components' => [
-                'schemas' => array_diff_key($categories['components']['schemas'], $shared['components']['schemas']),
+                'schemas' => array_diff_key($documentation['components']['schemas'], $shared['components']['schemas']),
             ],
-            'tags' => $categories['tags'],
+            'tags' => $documentation['tags'],
         ]);
     }
 }

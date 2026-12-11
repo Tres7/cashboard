@@ -3,9 +3,15 @@ nelmio_api_doc:
         info:
             title: Cashboard API
             version: '1.0.0'
+        security:
+            - Bearer: []
         paths:
+            /api/v1/auth/register:
+                post:
+                    security: []
             /api/auth/login:
                 post:
+                    security: []
                     summary: Se connecter
                     requestBody:
                         required: true
@@ -29,6 +35,7 @@ nelmio_api_doc:
                             content: *problem_content
             /api/auth/refresh:
                 post:
+                    security: []
                     summary: Renouveler la session avec le cookie refresh_token
                     responses:
                         '200': { $ref: '#/components/responses/AuthToken' }
@@ -76,6 +83,17 @@ nelmio_api_doc:
                             additionalProperties:
                                 type: array
                                 items: { type: string }
+
+                Resource:
+                    type: object
+                    required: [id, name, ownerId, isShared, isArchived, balance]
+                    properties:
+                        id: { type: string, format: uuid }
+                        name: { type: string, example: Cagnotte Anniversaire Julie }
+                        ownerId: { type: string, format: uuid }
+                        isShared: { type: boolean, example: true }
+                        isArchived: { type: boolean, example: false }
+                        balance: { type: integer, description: 'Solde en centimes', example: 0 }
     areas:
         path_patterns: ['^/api(?:/|$)']
-        name_patterns: ['^(?!api_v1_(?:user|resource)_categories_)']
+        name_patterns: ['^(?!api_v1_(?:user|resource)_categories_|resource_(?:create|delete)$|resources_(?:list|show)$)']

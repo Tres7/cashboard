@@ -1,0 +1,15 @@
+info:
+  name: Delete test resource
+  type: http
+  seq: 10
+http:
+  method: DELETE
+  url: "{{base_url}}/api/v1/resources/{{resource_check_id}}"
+  auth: inherit
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Delete test resource returns 204", () => {
+          expect(res.status).to.equal(204);
+        });
