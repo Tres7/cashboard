@@ -1,4 +1,35 @@
 services:
+  app:
+    build:
+      context: ./.devcontainer
+      dockerfile: Dockerfile
+    working_dir: /workspaces/cashboard/back
+    command:
+      - sh
+      - -ec
+      - |
+        chown -R vscode:vscode vendor var
+        exec sudo -u vscode -H sh -ec '
+          composer install --no-interaction
+          php bin/console lexik:jwt:generate-keypair --skip-if-exists
+          php bin/console doctrine:migrations:migrate --no-interaction
+          exec symfony server:start --listen-ip=0.0.0.0 --port=8000 --no-tls
+        '
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - .:/workspaces/cashboard
+      - back_vendor:/workspaces/cashboard/back/vendor
+      - back_var:/workspaces/cashboard/back/var
+    environment:
+      CASHBOARD_DB_HOST: db
+      CASHBOARD_SMTP_HOST: mailpit
+    depends_on:
+      db:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+
   db:
     image: postgres:19
     environment:
@@ -23,3 +54,5 @@ services:
 
 volumes:
   postgres_data:
+  back_vendor:
+  back_var:

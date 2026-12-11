@@ -3,12 +3,63 @@ nelmio_api_doc:
         info:
             title: Cashboard API
             version: '1.0.0'
+        paths:
+            /api/auth/login:
+                post:
+                    summary: Se connecter
+                    requestBody:
+                        required: true
+                        content:
+                            application/json:
+                                schema:
+                                    type: object
+                                    required: [email, password]
+                                    properties:
+                                        email: { type: string, format: email }
+                                        password: { type: string, format: password }
+                    responses:
+                        '200': { $ref: '#/components/responses/AuthToken' }
+                        '400':
+                            description: Corps JSON invalide
+                            content: &problem_content
+                                application/problem+json:
+                                    schema: { $ref: '#/components/schemas/Problem' }
+                        '401':
+                            description: Identifiants incorrects
+                            content: *problem_content
+            /api/auth/refresh:
+                post:
+                    summary: Renouveler la session avec le cookie refresh_token
+                    responses:
+                        '200': { $ref: '#/components/responses/AuthToken' }
+                        '401':
+                            description: Jeton de renouvellement manquant ou invalide
+                            content: *problem_content
+            /api/auth/logout:
+                post:
+                    summary: Révoquer le jeton de renouvellement
+                    responses:
+                        '200':
+                            description: Jeton de renouvellement révoqué
+                        '400':
+                            description: Jeton de renouvellement manquant
+                            content: *problem_content
         components:
             securitySchemes:
                 Bearer:
                     type: http
                     scheme: bearer
                     bearerFormat: JWT
+            responses:
+                AuthToken:
+                    description: JWT d’accès et cookie refresh_token
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                required: [token]
+                                properties:
+                                    token: { type: string }
             schemas:
                 Problem:
                     type: object
@@ -26,4 +77,5 @@ nelmio_api_doc:
                                 type: array
                                 items: { type: string }
     areas:
-        path_patterns: ['^/api(?:/|$)(?!v1/(?:user|resource)-categories(?:/|$))']
+        path_patterns: ['^/api(?:/|$)']
+        name_patterns: ['^(?!api_v1_(?:user|resource)_categories_)']

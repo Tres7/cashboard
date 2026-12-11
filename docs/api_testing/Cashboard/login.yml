@@ -5,6 +5,7 @@ info:
 http:
   method: POST
   url: "{{base_url}}/api/auth/login"
+  auth: none
   body:
     type: json
     data: |-

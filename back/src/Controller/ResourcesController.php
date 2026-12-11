@@ -17,19 +17,21 @@ use App\Service\ResourcesService;
 use Symfony\Component\Uid\Uuid;
 use Symfony\Component\Routing\Requirement\Requirement;
 
-#[Route('/api/resources')]
+#[Route(self::PATH)]
 final class ResourcesController extends AbstractController
 {
+    public const PATH = '/api/v1/resources';
+
     public function __construct(
         private readonly ResourcesService $resourcesService,
     ) {}
 
-    #[Route('', name: 'resource_create', methods: ['POST'])]
+    #[Route('', name: 'resource_create', methods: ['POST'], format: 'json')]
     public function create(
-        #[MapRequestPayload(validationFailedStatusCode: Response::HTTP_BAD_REQUEST)] CreateResourceDTO $dto,
+        #[MapRequestPayload(acceptFormat: 'json')] CreateResourceDTO $dto,
         #[CurrentUser] User $user,
     ): JsonResponse {
-        $resource = $this->resourcesService->create($user, trim($dto->name), $dto->isShared);
+        $resource = $this->resourcesService->create($user, trim($dto->name), $dto->isShared, $dto->userCategoryIds);
 
         return $this->json([
             'id' => (string) $resource->getId(),
@@ -41,7 +43,7 @@ final class ResourcesController extends AbstractController
             'createdAt' => $resource->getCreatedAt()->format(\DATE_ATOM),
             'updatedAt' => $resource->getUpdatedAt()->format(\DATE_ATOM),
         ], Response::HTTP_CREATED, [
-            'Location' => '/api/resources/' . $resource->getId(),
+            'Location' => $this->generateUrl('resources_show', ['resourceId' => (string) $resource->getId()]),
         ]);
     }
 
@@ -94,12 +96,12 @@ final class ResourcesController extends AbstractController
         ));
     }
 
-    #[Route('/{id}', name: 'resources_show', methods: ['GET'])]
+    #[Route('/{resourceId}', name: 'resources_show', requirements: ['resourceId' => Requirement::UUID], methods: ['GET'])]
     public function show(
         #[CurrentUser] User $user,
-        Uuid $id,
+        Uuid $resourceId,
     ): JsonResponse {
-        $resource = $this->resourcesService->getResource($user, $id);
+        $resource = $this->resourcesService->getResource($user, $resourceId);
         return $this->json(
             $this->toArray($resource)
         );

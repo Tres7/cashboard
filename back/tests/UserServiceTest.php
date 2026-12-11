@@ -27,7 +27,8 @@ class UserServiceTest extends TestCase
         $entityManager->expects($this->never())->method('flush');
 
         $passwordHasher = $this->createMock(UserPasswordHasherInterface::class);
-        $refreshTokens = $this->createMock(RevokeRefreshTokenManagerInterface::class);
+        $passwordHasher->expects($this->never())->method('hashPassword');
+        $refreshTokens = $this->createStub(RevokeRefreshTokenManagerInterface::class);
 
         $userRepository = $this->createMock(UserRepository::class);
         $userRepository
@@ -70,7 +71,7 @@ class UserServiceTest extends TestCase
             ->method('hashPassword')
             ->willReturn('hashed_password_123');
 
-        $refreshTokens = $this->createMock(RevokeRefreshTokenManagerInterface::class);
+        $refreshTokens = $this->createStub(RevokeRefreshTokenManagerInterface::class);
 
         $userRepository = $this->createMock(UserRepository::class);
         $userRepository
@@ -104,9 +105,9 @@ class UserServiceTest extends TestCase
         $entityManager = $this->createMock(EntityManagerInterface::class);
         $entityManager->expects($this->once())->method('flush');
 
-        $passwordHasher = $this->createMock(UserPasswordHasherInterface::class);
-        $refreshTokens = $this->createMock(RevokeRefreshTokenManagerInterface::class);
-        $userRepository = $this->createMock(UserRepository::class);
+        $passwordHasher = $this->createStub(UserPasswordHasherInterface::class);
+        $refreshTokens = $this->createStub(RevokeRefreshTokenManagerInterface::class);
+        $userRepository = $this->createStub(UserRepository::class);
 
         $service = new UserService(
             $entityManager,

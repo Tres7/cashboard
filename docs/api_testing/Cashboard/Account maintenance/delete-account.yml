@@ -1,0 +1,28 @@
+info:
+  name: Delete account
+  type: http
+  seq: 2
+
+http:
+  method: DELETE
+  url: "{{base_url}}/api/v1/me"
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.status === 204) {
+          bru.deleteVar("access_token");
+        }
+    - type: tests
+      code: |-
+        test("Account deleted", () => {
+          expect(res.status).to.equal(204);
+        });

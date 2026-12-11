@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace App\Tests\Category;
 
 use App\Entity\ResourceCategory;
+use App\Entity\Resources;
 use App\Entity\User;
 use App\Entity\UserCategory;
 use App\Enum\CategoryKind;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\Uid\Uuid;
 
 final class CategoryTest extends TestCase
 {
@@ -28,10 +28,10 @@ final class CategoryTest extends TestCase
     {
         $owner = new User();
         $original = new UserCategory($owner, 'Salaire', CategoryKind::INCOME);
-        $firstResourceId = Uuid::v7()->toRfc4122();
-        $secondResourceId = Uuid::v7()->toRfc4122();
-        $firstCopy = $original->copyToResource($firstResourceId);
-        $secondCopy = $original->copyToResource($secondResourceId);
+        $firstResource = new Resources();
+        $secondResource = new Resources();
+        $firstCopy = $original->copyToResource($firstResource);
+        $secondCopy = $original->copyToResource($secondResource);
 
         self::assertTrue($firstCopy->hasSameNameAndKind('Salaire', CategoryKind::INCOME));
         self::assertTrue($secondCopy->hasSameNameAndKind('Salaire', CategoryKind::INCOME));
@@ -46,15 +46,15 @@ final class CategoryTest extends TestCase
         self::assertTrue($original->hasSameNameAndKind('Revenus', CategoryKind::INCOME));
         self::assertSame($owner, $original->getOwner());
         self::assertTrue($firstCopy->hasSameNameAndKind('Salaire du compte', CategoryKind::INCOME));
-        self::assertSame($firstResourceId, $firstCopy->getResourceId());
+        self::assertSame($firstResource, $firstCopy->getResource());
         self::assertTrue($secondCopy->hasSameNameAndKind('Salaire', CategoryKind::INCOME));
-        self::assertSame($secondResourceId, $secondCopy->getResourceId());
+        self::assertSame($secondResource, $secondCopy->getResource());
     }
 
     public function testCategoryNameLimitCountsCharactersAfterTrimming(): void
     {
         $name = str_repeat('é', 255);
-        $category = new ResourceCategory(Uuid::v7()->toRfc4122(), " $name ", CategoryKind::EXPENSE);
+        $category = new ResourceCategory(new Resources(), " $name ", CategoryKind::EXPENSE);
 
         self::assertTrue($category->hasSameNameAndKind($name, CategoryKind::EXPENSE));
     }
@@ -70,7 +70,7 @@ final class CategoryTest extends TestCase
     #[DataProvider('invalidNames')]
     public function testRejectedRenamePreservesTheCurrentName(string $name): void
     {
-        $category = new ResourceCategory(Uuid::v7()->toRfc4122(), 'Courses', CategoryKind::EXPENSE);
+        $category = new ResourceCategory(new Resources(), 'Courses', CategoryKind::EXPENSE);
 
         $this->expectException(\InvalidArgumentException::class);
 
