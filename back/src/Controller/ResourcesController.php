@@ -18,8 +18,11 @@ use Symfony\Component\Uid\Uuid;
 use Symfony\Component\Routing\Requirement\Requirement;
 use OpenApi\Spec\MediaType\Json;
 use OpenApi\Spec\Operation\Delete;
+use OpenApi\Spec\Operation\Get;
 use OpenApi\Spec\Operation\Post;
 use OpenApi\Spec\Tag;
+use OpenApi\Spec\Parameter\Path;
+use OpenApi\Spec\Parameter\Query;
 use OpenApi\Spec\Property;
 use OpenApi\Spec\RequestBody;
 use OpenApi\Spec\Response as OAResponse;
@@ -191,6 +194,42 @@ final class ResourcesController extends AbstractController
     }
 
     #[Route('', name: 'resources_list', methods: ['GET'])]
+    #[Get(
+        path: '/api/v1/resources',
+        tags: ['Ressources'],
+        summary: 'Lister ses ressources',
+        description: 'Renvoie les ressources accessibles. Par défaut, seules les ressources actives (isArchived=false). isShared filtre en plus les ressources personnelles (false) ou partagées (true).',
+        parameters: [
+            new Query(
+                name: 'isArchived',
+                description: 'true pour les ressources archivées',
+                required: false,
+                schema: new Schema(type: 'boolean', default: false)
+            ),
+            new Query(
+                name: 'isShared',
+                description: 'true : partagées, false : personnelles. Absent : toutes',
+                required: false,
+                schema: new Schema(type: 'boolean')
+            ),
+        ],
+        responses: [
+            new OAResponse(
+                response: Response::HTTP_OK,
+                description: 'Liste des ressources',
+                content: new Json(type: 'array', items: new Schema(ref: '#/components/schemas/Resource'))
+            ),
+            new OAResponse(
+                response: Response::HTTP_BAD_REQUEST,
+                description: 'Filtre invalide',
+                content: new Json(ref: '#/components/schemas/Problem')
+            ),
+            new OAResponse(
+                response: Response::HTTP_UNAUTHORIZED,
+                description: 'JWT valide requis'
+            ),
+        ]
+    )]
     public function list(
         #[CurrentUser] User $user,
         #[MapQueryParameter(validationFailedStatusCode: Response::HTTP_BAD_REQUEST)] bool $isArchived = false,
@@ -205,12 +244,42 @@ final class ResourcesController extends AbstractController
         ));
     }
 
-    #[Route('/{id}', name: 'resources_show', methods: ['GET'])]
+    #[Route('/{resourceId}', name: 'resources_show', requirements: ['resourceId' => Requirement::UUID], methods: ['GET'])]
+    #[Get(
+        path: '/api/v1/resources/{resourceId}',
+        tags: ['Ressources'],
+        summary: 'Consulter une ressource',
+        description: 'Renvoie les informations de la ressource accessible et son solde courant.',
+        parameters: [
+            new Path(
+                name: 'resourceId',
+                description: 'Identifiant de la ressource',
+                required: true,
+                schema: new Schema(type: 'string', format: 'uuid')
+            ),
+        ],
+        responses: [
+            new OAResponse(
+                response: Response::HTTP_OK,
+                description: 'Ressource',
+                content: new Json(ref: '#/components/schemas/Resource')
+            ),
+            new OAResponse(
+                response: Response::HTTP_UNAUTHORIZED,
+                description: 'JWT valide requis'
+            ),
+            new OAResponse(
+                response: Response::HTTP_NOT_FOUND,
+                description: 'Ressource inaccessible ou introuvable',
+                content: new Json(ref: '#/components/schemas/Problem')
+            ),
+        ]
+    )]
     public function show(
         #[CurrentUser] User $user,
-        Uuid $id,
+        Uuid $resourceId,
     ): JsonResponse {
-        $resource = $this->resourcesService->getResource($user, $id);
+        $resource = $this->resourcesService->getResource($user, $resourceId);
         return $this->json(
             $this->toArray($resource)
         );
@@ -224,7 +293,9 @@ final class ResourcesController extends AbstractController
             'isShared' => $resource->isShared(),
             'isArchived' => $resource->isArchived(),
             'ownerId' => $resource->getOwnerId()->getId(),
-            'balance' => $this->resourcesService->getBalance($resource)
+            'balance' => $this->resourcesService->getBalance($resource),
+            'createdAt' => $resource->getCreatedAt()->format(\DATE_ATOM),
+            'updatedAt' => $resource->getUpdatedAt()->format(\DATE_ATOM),
         ];
     }
 }
