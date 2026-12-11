@@ -55,7 +55,7 @@ security:
         # - { path: ^/admin, roles: ROLE_ADMIN }
         # - { path: ^/profile, roles: ROLE_USER }
         - { path: '^/api/auth/login', methods: POST, roles: PUBLIC_ACCESS }
-        - { path: '^/api/auth/register$', methods: POST, roles: PUBLIC_ACCESS }
+        - { path: '^/api/v1/auth/register$', methods: POST, roles: PUBLIC_ACCESS }
         - { path: '^/api/auth/refresh', methods: POST, roles: PUBLIC_ACCESS }
         - { path: '^/api/auth/verify-email', methods: POST, roles: PUBLIC_ACCESS }
         - { path: '^/api(?:/|$)', roles: IS_AUTHENTICATED_FULLY }
