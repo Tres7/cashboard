@@ -8,6 +8,7 @@ use App\Entity\User;
 use App\Exception\ApiProblem;
 use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use Gesdinet\JWTRefreshTokenBundle\Model\RevokeRefreshTokenManagerInterface;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 class UserService
@@ -16,6 +17,7 @@ class UserService
         private readonly EntityManagerInterface $entityManager,
         private readonly UserPasswordHasherInterface $passwordHasher,
         private readonly UserRepository $userRepository,
+        private readonly RevokeRefreshTokenManagerInterface $refreshTokens,
     ) {}
 
     public function createUser(CreateUserDTO $createUserDTO): User
