@@ -16,10 +16,17 @@ use App\Entity\Resources;
 use App\Service\ResourcesService;
 use Symfony\Component\Uid\Uuid;
 use Symfony\Component\Routing\Requirement\Requirement;
-use Nelmio\ApiDocBundle\Attribute\Model;
-use OpenApi\Attributes as OA;
+use OpenApi\Spec\MediaType\Json;
+use OpenApi\Spec\Operation\Delete;
+use OpenApi\Spec\Operation\Post;
+use OpenApi\Spec\Tag;
+use OpenApi\Spec\Property;
+use OpenApi\Spec\RequestBody;
+use OpenApi\Spec\Response as OAResponse;
+use OpenApi\Spec\Schema;
 
-#[Route('/api/resources')]
+#[Route('/api/v1/resources')]
+#[Tag(name: 'Ressources', description: 'Ressources personnelles et partagées')]
 final class ResourcesController extends AbstractController
 {
     public function __construct(
@@ -27,22 +34,77 @@ final class ResourcesController extends AbstractController
     ) {}
 
     #[Route('', name: 'resource_create', methods: ['POST'])]
-        #[OA\Post(
+    #[Post(
+        path: '/api/v1/resources',
+        tags: ['Ressources'],
         summary: 'Créer une ressource',
-        description: "Crée une ressource à partir de name et isShared. L'utilisateur courant en devient propriétaire. Le solde initial est nul.",
+        description: 'Crée une ressource à partir de name et isShared. L’utilisateur courant en devient propriétaire. Le solde initial est nul.',
+        requestBody: new RequestBody(
+            required: true,
+            description: 'Nom et type de la ressource',
+            content: new Json(ref: '#/components/schemas/CreateResourceDTO')
+        ),
+        responses: [
+            new OAResponse(
+                response: Response::HTTP_CREATED,
+                description: 'Ressource créée',
+                content: new Json(
+                    required: ['id', 'name', 'ownerId', 'isShared', 'isArchived', 'balance', 'createdAt', 'updatedAt'],
+                    properties: [
+                        new Property(
+                            property: 'id',
+                            schema: new Schema(type: 'string', format: 'uuid', example: '01a26539-d03c-71ee-8e5c-51ae24679de3'),
+                            required: true
+                        ),
+                        new Property(
+                            property: 'name',
+                            schema: new Schema(type: 'string', example: 'Cagnotte Anniversaire Julie'),
+                            required: true
+                        ),
+                        new Property(
+                            property: 'ownerId',
+                            schema: new Schema(type: 'string', format: 'uuid', example: '01a26538-bbfb-71d9-afe9-bdead88fb3f0'),
+                            required: true
+                        ),
+                        new Property(
+                            property: 'isShared',
+                            schema: new Schema(type: 'boolean', example: true),
+                            required: true
+                        ),
+                        new Property(
+                            property: 'isArchived',
+                            schema: new Schema(type: 'boolean', example: false),
+                            required: true
+                        ),
+                        new Property(
+                            property: 'balance',
+                            schema: new Schema(type: 'number', example: 0),
+                            required: true
+                        ),
+                        new Property(
+                            property: 'createdAt',
+                            schema: new Schema(type: 'string', format: 'date-time', example: '2026-12-11T13:10:17+00:00'),
+                            required: true
+                        ),
+                        new Property(
+                            property: 'updatedAt',
+                            schema: new Schema(type: 'string', format: 'date-time', example: '2026-12-11T13:10:17+00:00'),
+                            required: true
+                        ),
+                    ]
+                )
+            ),
+            new OAResponse(
+                response: Response::HTTP_BAD_REQUEST,
+                description: 'Données invalides',
+                content: new Json(ref: '#/components/schemas/Problem')
+            ),
+            new OAResponse(
+                response: Response::HTTP_UNAUTHORIZED,
+                description: 'JWT valide requis'
+            ),
+        ]
     )]
-    #[OA\RequestBody(
-        required: true,
-        content: new OA\JsonContent(ref: new Model(type: CreateResourceDTO::class)),
-    )]
-    #[OA\Response(
-        response: 201,
-        description: 'Ressource créée',
-        headers: [new OA\Header(header: 'Location', description: 'URL de la ressource créée', schema: new OA\Schema(type: 'string'))],
-        content: new OA\JsonContent(ref: '#/components/schemas/Resource'),
-    )]
-    #[OA\Response(response: 400, description: 'Données invalides', content: new OA\JsonContent(ref: '#/components/schemas/Problem'))]
-    #[OA\Response(response: 401, description: 'JWT valide requis', content: new OA\JsonContent(ref: '#/components/schemas/Problem'))]
     public function create(
         #[MapRequestPayload(validationFailedStatusCode: Response::HTTP_BAD_REQUEST)] CreateResourceDTO $dto,
         #[CurrentUser] User $user,
@@ -59,27 +121,42 @@ final class ResourcesController extends AbstractController
             'createdAt' => $resource->getCreatedAt()->format(\DATE_ATOM),
             'updatedAt' => $resource->getUpdatedAt()->format(\DATE_ATOM),
         ], Response::HTTP_CREATED, [
-            'Location' => '/api/resources/' . $resource->getId(),
+            'Location' => '/api/v1/resources/' . $resource->getId(),
         ]);
     }
 
     #[Route('/{resourceId}', name: 'resource_delete', requirements: ['resourceId' => Requirement::UUID], methods: ['DELETE'])]
-        #[OA\Delete(
+    #[Delete(
+        path: '/api/v1/resources/{resourceId}',
+        tags: ['Ressources'],
         summary: 'Supprimer une ressource',
         description: 'Le propriétaire supprime une ressource personnelle ou partagée sans opération associée.',
+        responses: [
+            new OAResponse(
+                response: Response::HTTP_NO_CONTENT,
+                description: 'Ressource supprimée'
+            ),
+            new OAResponse(
+                response: Response::HTTP_UNAUTHORIZED,
+                description: 'JWT valide requis'
+            ),
+            new OAResponse(
+                response: Response::HTTP_FORBIDDEN,
+                description: 'Droits du propriétaire requis',
+                content: new Json(ref: '#/components/schemas/Problem')
+            ),
+            new OAResponse(
+                response: Response::HTTP_NOT_FOUND,
+                description: 'Ressource inaccessible ou introuvable',
+                content: new Json(ref: '#/components/schemas/Problem')
+            ),
+            new OAResponse(
+                response: Response::HTTP_CONFLICT,
+                description: 'La ressource est liée à une opération',
+                content: new Json(ref: '#/components/schemas/Problem')
+            ),
+        ]
     )]
-    #[OA\Parameter(
-        name: 'resourceId',
-        in: 'path',
-        required: true,
-        description: 'Identifiant de la ressource',
-        schema: new OA\Schema(type: 'string', format: 'uuid'),
-    )]
-    #[OA\Response(response: 204, description: 'Ressource supprimée')]
-    #[OA\Response(response: 401, description: 'JWT valide requis', content: new OA\JsonContent(ref: '#/components/schemas/Problem'))]
-    #[OA\Response(response: 403, description: 'Droits du propriétaire requis', content: new OA\JsonContent(ref: '#/components/schemas/Problem'))]
-    #[OA\Response(response: 404, description: 'Ressource inaccessible ou introuvable', content: new OA\JsonContent(ref: '#/components/schemas/Problem'))]
-    #[OA\Response(response: 409, description: 'La ressource est liée à une opération', content: new OA\JsonContent(ref: '#/components/schemas/Problem'))]
     public function delete(string $resourceId, #[CurrentUser] User $user): Response
     {
         $resource = $this->resourcesService->findAccessible(Uuid::fromString($resourceId), $user)
