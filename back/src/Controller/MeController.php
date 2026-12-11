@@ -21,7 +21,7 @@ use OpenApi\Spec\RequestBody;
 use OpenApi\Spec\Response as OAResponse;
 use OpenApi\Spec\Schema;
 
-#[Route('/api/me')]
+#[Route('/api/v1/me')]
 final class MeController extends AbstractController
 {
     public function __construct(
@@ -30,7 +30,7 @@ final class MeController extends AbstractController
 
     #[Route('', name: 'app_me', methods: ['GET'])]
     #[Get(
-        path: '/api/me',
+        path: '/api/v1/me',
         summary: 'Récupérer le profil de l’utilisateur connecté',
         description: 'Retourne l’identifiant, le nom et l’adresse e-mail de l’utilisateur authentifié.',
         responses: [
@@ -77,7 +77,7 @@ final class MeController extends AbstractController
 
     #[Route('/password-resets', name: 'reset_password', methods: ['PATCH'])]
     #[Patch(
-        path: '/api/me/password-resets',
+        path: '/api/v1/me/password-resets',
         summary: 'Modifier le mot de passe de l’utilisateur connecté',
         description: 'Met à jour et hache le nouveau mot de passe de l’utilisateur courant.',
         requestBody: new RequestBody(
@@ -114,7 +114,7 @@ final class MeController extends AbstractController
 
     #[Route('', name: 'update_me', methods: ['PATCH'])]
     #[Patch(
-        path: '/api/me',
+        path: '/api/v1/me',
         summary: 'Mettre à jour le profil de l’utilisateur connecté',
         description: 'Modifie les informations du profil (ex. nom) de l’utilisateur authentifié.',
         requestBody: new RequestBody(
@@ -173,7 +173,7 @@ final class MeController extends AbstractController
 
     #[Route('', name: 'delete_me', methods: ['DELETE'])]
     #[Delete(
-        path: '/api/me',
+        path: '/api/v1/me',
         summary: 'Supprimer le compte de l’utilisateur connecté',
         description: 'Supprime l’utilisateur authentifié.',
         responses: [
